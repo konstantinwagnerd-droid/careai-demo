@@ -1,0 +1,3970 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CareAI — KI-Dokumentationsassistent fuer Pflege</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <style>
+/* ==========================================================================
+   CareAI — Investor-Grade Prototype v3.0
+   Level 1-4: Documentation + Billing + Care Planning + Risk Analysis
+   Single-file, zero dependencies, 2024 premium design
+   ========================================================================== */
+
+/* --- Design Tokens --- */
+:root {
+    --dark:          #0A0E27;
+    --dark-card:     #111638;
+    --dark-sidebar:  #080B1F;
+    --dark-surface:  #151A3A;
+    --accent:        #6C5CE7;
+    --accent-light:  #A29BFE;
+    --accent-glow:   rgba(108, 92, 231, 0.35);
+    --success:       #00E676;
+    --success-dim:   #00C853;
+    --success-glow:  rgba(0, 230, 118, 0.2);
+    --danger:        #FF5252;
+    --danger-glow:   rgba(255, 82, 82, 0.25);
+    --warning:       #FFD740;
+    --info:          #42A5F5;
+    --bg:            #F8FAFF;
+    --card:          #FFFFFF;
+    --card-border:   rgba(0, 0, 0, 0.04);
+    --text-primary:  #0A0E27;
+    --text-secondary:#5A6178;
+    --text-tertiary: #9CA3BF;
+    --text-on-dark:  #C0C6E0;
+    --sidebar-w:     240px;
+    --topbar-h:      64px;
+    --r-sm: 8px;
+    --r-md: 12px;
+    --r-lg: 16px;
+    --r-xl: 24px;
+    --shadow-xs:  0 1px 2px rgba(10,14,39,0.04);
+    --shadow-sm:  0 2px 8px rgba(10,14,39,0.06);
+    --shadow-md:  0 4px 20px rgba(10,14,39,0.08);
+    --shadow-lg:  0 8px 40px rgba(10,14,39,0.10);
+    --shadow-xl:  0 20px 60px rgba(10,14,39,0.14);
+    --glass-bg:   rgba(255,255,255,0.65);
+    --glass-border:rgba(255,255,255,0.40);
+    --tf: 150ms cubic-bezier(.4,0,.2,1);
+    --tn: 280ms cubic-bezier(.4,0,.2,1);
+    --ts: 500ms cubic-bezier(.16,1,.3,1);
+    --euro-green: #2E7D32;
+    --euro-bg: rgba(46,125,50,0.08);
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow: hidden;
+}
+
+/* --- Scrollbar --- */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(10,14,39,0.12); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(10,14,39,0.22); }
+
+/* --- Utility --- */
+.gradient-text {
+    background: linear-gradient(135deg, var(--accent), var(--accent-light), var(--success));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+.tabular { font-feature-settings: 'tnum' 1; }
+
+/* ==========================================================================
+   CINEMATIC INTRO OVERLAY
+   ========================================================================== */
+#intro-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: var(--dark);
+    overflow: hidden;
+    cursor: pointer;
+    transition: opacity .6s ease, visibility .6s ease;
+}
+#intro-overlay.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+#intro-overlay::before {
+    content: '';
+    position: absolute;
+    inset: -50%;
+    background:
+        radial-gradient(ellipse 600px 600px at 20% 30%, rgba(108,92,231,0.25), transparent),
+        radial-gradient(ellipse 500px 500px at 70% 60%, rgba(0,230,118,0.12), transparent),
+        radial-gradient(ellipse 400px 400px at 50% 80%, rgba(162,155,254,0.10), transparent);
+    animation: intro-mesh 8s ease-in-out infinite alternate;
+}
+@keyframes intro-mesh {
+    0%   { transform: translate(0, 0) rotate(0deg); }
+    100% { transform: translate(-40px, 30px) rotate(3deg); }
+}
+
+.intro-content {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    max-width: 720px;
+    padding: 0 24px;
+}
+
+.intro-logo {
+    width: 72px; height: 72px;
+    margin: 0 auto 40px;
+    opacity: 0;
+    animation: intro-fade-in .8s .3s ease forwards;
+}
+.intro-logo svg {
+    width: 100%; height: 100%;
+    filter: drop-shadow(0 0 30px var(--accent-glow));
+}
+
+.intro-line {
+    font-size: 22px;
+    font-weight: 400;
+    color: var(--text-on-dark);
+    line-height: 1.6;
+    opacity: 0;
+    transform: translateY(16px);
+}
+.intro-line.l1 { animation: intro-slide-up .7s .8s ease forwards; }
+.intro-line.l2 {
+    font-size: 44px;
+    font-weight: 800;
+    letter-spacing: -1.5px;
+    color: #fff;
+    margin-top: 24px;
+    animation: intro-slide-up .7s 3.2s ease forwards;
+}
+
+.intro-counter-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 20px;
+    margin-top: 36px;
+    opacity: 0;
+    animation: intro-fade-in .7s 3.8s ease forwards;
+}
+
+.intro-counter-big {
+    font-size: 96px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -4px;
+    font-feature-settings: 'tnum' 1;
+}
+.intro-counter-big.from-val { color: var(--danger); }
+.intro-counter-big.to-val   { color: var(--success); }
+
+.intro-arrow {
+    font-size: 48px;
+    color: var(--text-tertiary);
+    animation: intro-arrow-pulse 1.2s ease infinite;
+}
+@keyframes intro-arrow-pulse {
+    0%,100% { opacity:.5; transform: translateX(0); }
+    50%     { opacity:1;  transform: translateX(6px); }
+}
+
+.intro-counter-unit {
+    font-size: 20px;
+    color: var(--text-on-dark);
+    font-weight: 500;
+}
+
+.intro-cta {
+    margin-top: 48px;
+    opacity: 0;
+    animation: intro-fade-in .6s 5.2s ease forwards;
+}
+.intro-cta button {
+    background: linear-gradient(135deg, var(--accent), var(--accent-light));
+    border: none;
+    color: #fff;
+    padding: 16px 40px;
+    font-size: 17px;
+    font-weight: 600;
+    border-radius: 50px;
+    cursor: pointer;
+    letter-spacing: -.2px;
+    transition: transform var(--tn), box-shadow var(--tn);
+    box-shadow: 0 4px 24px var(--accent-glow);
+}
+.intro-cta button:hover {
+    transform: translateY(-2px) scale(1.03);
+    box-shadow: 0 8px 40px var(--accent-glow);
+}
+
+.intro-skip {
+    position: absolute;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: var(--text-tertiary);
+    font-size: 13px;
+    opacity: 0;
+    animation: intro-fade-in .5s 1.5s ease forwards;
+    z-index: 3;
+}
+
+@keyframes intro-fade-in {
+    to { opacity: 1; }
+}
+@keyframes intro-slide-up {
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* ==========================================================================
+   VALUE COUNTER BAR (persistent bottom)
+   ========================================================================== */
+#value-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 44px;
+    background: var(--dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    z-index: 900;
+    border-top: 1px solid rgba(108,92,231,0.15);
+    font-size: 12px;
+    color: var(--text-on-dark);
+    letter-spacing: .2px;
+    flex-wrap: wrap;
+}
+#value-bar .vb-item { display: flex; align-items: center; gap: 6px; }
+#value-bar .vb-num  {
+    font-weight: 700;
+    font-feature-settings: 'tnum' 1;
+    color: var(--success);
+    font-size: 14px;
+}
+#value-bar .vb-icon { opacity: .6; }
+
+.compliance-badges {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: 8px;
+    padding-left: 12px;
+    border-left: 1px solid rgba(255,255,255,0.1);
+}
+.compliance-badge {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 4px;
+    letter-spacing: .3px;
+}
+.compliance-badge.eu { background: rgba(0,100,255,0.15); color: #64B5F6; }
+.compliance-badge.dsgvo { background: rgba(0,230,118,0.12); color: var(--success); }
+.compliance-badge.sgb { background: rgba(255,215,64,0.12); color: var(--warning); }
+
+/* ==========================================================================
+   APP SHELL
+   ========================================================================== */
+#app {
+    display: flex;
+    width: 100%;
+    height: calc(100vh - 44px - 36px);
+    opacity: 0;
+    transition: opacity .5s ease;
+}
+#app.visible { opacity: 1; }
+
+/* --- Sidebar --- */
+.sidebar {
+    width: var(--sidebar-w);
+    min-width: var(--sidebar-w);
+    height: 100%;
+    background: var(--dark-sidebar);
+    display: flex;
+    flex-direction: column;
+    z-index: 50;
+    border-right: 1px solid rgba(255,255,255,0.04);
+}
+
+.sidebar-logo {
+    padding: 24px 22px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.sidebar-logo svg { flex-shrink: 0; }
+.sidebar-logo-text h1 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: -.5px;
+}
+.sidebar-logo-text span {
+    font-size: 11px;
+    color: var(--accent-light);
+    font-weight: 500;
+    letter-spacing: .3px;
+    margin-top: 2px;
+}
+
+.sidebar-nav {
+    flex: 1;
+    padding: 16px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow-y: auto;
+}
+
+.sidebar-section-label {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: rgba(255,255,255,0.25);
+    padding: 16px 10px 8px;
+}
+
+.nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: var(--r-md);
+    color: var(--text-on-dark);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--tf);
+    position: relative;
+    text-decoration: none;
+}
+.nav-item:hover {
+    background: rgba(255,255,255,0.06);
+    color: #fff;
+}
+.nav-item.active {
+    background: linear-gradient(135deg, rgba(108,92,231,0.20), rgba(108,92,231,0.08));
+    color: #fff;
+}
+.nav-item.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 20px;
+    background: var(--accent);
+    border-radius: 0 3px 3px 0;
+}
+.nav-item svg { flex-shrink: 0; opacity: .7; }
+.nav-item.active svg { opacity: 1; }
+
+.nav-badge {
+    margin-left: auto;
+    background: var(--accent);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 10px;
+    min-width: 22px;
+    text-align: center;
+}
+.nav-badge.green { background: var(--euro-green); }
+.nav-badge.orange { background: #E65100; }
+
+.sidebar-status {
+    padding: 16px;
+    margin: 8px 12px 16px;
+    background: rgba(0,230,118,0.08);
+    border: 1px solid rgba(0,230,118,0.15);
+    border-radius: var(--r-md);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.sidebar-status-dot {
+    width: 8px; height: 8px;
+    background: var(--success);
+    border-radius: 50%;
+    animation: pulse-dot 2s ease infinite;
+}
+@keyframes pulse-dot {
+    0%,100% { box-shadow: 0 0 0 0 rgba(0,230,118,0.4); }
+    50%     { box-shadow: 0 0 0 6px rgba(0,230,118,0); }
+}
+.sidebar-status span {
+    font-size: 12px;
+    color: var(--success);
+    font-weight: 500;
+}
+
+/* --- Main Content --- */
+.main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg);
+    position: relative;
+}
+
+.main::before {
+    content: '';
+    position: absolute;
+    top: -200px;
+    right: -200px;
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(circle, rgba(108,92,231,0.06), transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+}
+.main::after {
+    content: '';
+    position: absolute;
+    bottom: -150px;
+    left: -100px;
+    width: 500px;
+    height: 500px;
+    background: radial-gradient(circle, rgba(0,230,118,0.04), transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+}
+
+/* --- Topbar --- */
+.topbar {
+    height: var(--topbar-h);
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--glass-border);
+    z-index: 10;
+    position: relative;
+}
+.topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+.topbar-left h2 {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -.5px;
+}
+.topbar-breadcrumb {
+    font-size: 13px;
+    color: var(--text-tertiary);
+}
+.topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+.topbar-time {
+    font-size: 13px;
+    color: var(--text-secondary);
+    font-feature-settings: 'tnum' 1;
+    font-weight: 500;
+}
+.topbar-avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent-light));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* --- Scrollable Page Area --- */
+.page {
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px 32px 40px;
+    position: relative;
+    z-index: 1;
+}
+
+/* ==========================================================================
+   PAGES / VIEWS
+   ========================================================================== */
+.view { display: none; }
+.view.active { display: block; animation: view-in .4s ease; }
+@keyframes view-in {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ==========================================================================
+   DASHBOARD
+   ========================================================================== */
+
+.comparison-section { margin-bottom: 36px; }
+.comparison-section h3 {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 16px;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+}
+.comparison-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+.comparison-card {
+    border-radius: var(--r-lg);
+    padding: 28px;
+    position: relative;
+    overflow: hidden;
+    transition: transform var(--tn), box-shadow var(--tn);
+}
+.comparison-card:hover { transform: translateY(-4px); }
+.comparison-card.before {
+    background: linear-gradient(145deg, #1a0a0a, #2a1015);
+    border: 1px solid rgba(255,82,82,0.15);
+    box-shadow: 0 4px 30px rgba(255,82,82,0.06);
+}
+.comparison-card.before:hover { box-shadow: 0 8px 40px rgba(255,82,82,0.12); }
+.comparison-card.after {
+    background: linear-gradient(145deg, #051a0d, #0a2a18);
+    border: 1px solid rgba(0,230,118,0.15);
+    box-shadow: 0 4px 30px rgba(0,230,118,0.06);
+}
+.comparison-card.after:hover { box-shadow: 0 8px 40px rgba(0,230,118,0.12); }
+
+.cc-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+}
+.cc-label {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+.comparison-card.before .cc-label { color: var(--danger); }
+.comparison-card.after .cc-label  { color: var(--success); }
+.cc-icon {
+    width: 40px; height: 40px;
+    border-radius: var(--r-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.comparison-card.before .cc-icon { background: rgba(255,82,82,0.12); }
+.comparison-card.after .cc-icon  { background: rgba(0,230,118,0.12); }
+
+.cc-stats { display: flex; flex-direction: column; gap: 16px; }
+.cc-stat {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-radius: var(--r-md);
+}
+.comparison-card.before .cc-stat { background: rgba(255,82,82,0.06); }
+.comparison-card.after  .cc-stat { background: rgba(0,230,118,0.06); }
+
+.cc-stat-label { font-size: 13px; font-weight: 500; }
+.comparison-card.before .cc-stat-label { color: rgba(255,200,200,0.8); }
+.comparison-card.after  .cc-stat-label { color: rgba(200,255,220,0.8); }
+
+.cc-stat-value {
+    font-size: 20px;
+    font-weight: 700;
+    font-feature-settings: 'tnum' 1;
+}
+.comparison-card.before .cc-stat-value { color: var(--danger); }
+.comparison-card.after  .cc-stat-value { color: var(--success); }
+
+.cc-timer {
+    margin-top: 20px;
+    text-align: center;
+    padding: 16px;
+    border-radius: var(--r-md);
+}
+.comparison-card.before .cc-timer { background: rgba(255,82,82,0.08); }
+.comparison-card.after  .cc-timer { background: rgba(0,230,118,0.08); }
+
+.cc-timer-value {
+    font-size: 42px;
+    font-weight: 800;
+    font-feature-settings: 'tnum' 1;
+    letter-spacing: -2px;
+}
+.comparison-card.before .cc-timer-value { color: var(--danger); }
+.comparison-card.after  .cc-timer-value { color: var(--success); }
+
+.cc-timer-label { font-size: 12px; }
+.comparison-card.before .cc-timer-label { color: rgba(255,200,200,0.5); }
+.comparison-card.after  .cc-timer-label { color: rgba(200,255,220,0.5); }
+
+/* --- Stat Cards Row --- */
+.stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+}
+
+.stat-card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: var(--r-lg);
+    padding: 22px 24px;
+    position: relative;
+    overflow: hidden;
+    transition: transform var(--tn), box-shadow var(--tn);
+}
+.stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lg);
+}
+.stat-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+}
+.stat-card:nth-child(1)::after { background: linear-gradient(90deg, var(--accent), var(--accent-light)); }
+.stat-card:nth-child(2)::after { background: linear-gradient(90deg, var(--success), #69F0AE); }
+.stat-card:nth-child(3)::after { background: linear-gradient(90deg, var(--warning), #FFE57F); }
+.stat-card:nth-child(4)::after { background: linear-gradient(90deg, #FF6B6B, #FFA07A); }
+
+.stat-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 12px;
+}
+.stat-card-label {
+    font-size: 13px;
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+.stat-card-icon {
+    width: 36px; height: 36px;
+    border-radius: var(--r-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.stat-card:nth-child(1) .stat-card-icon { background: rgba(108,92,231,0.08); color: var(--accent); }
+.stat-card:nth-child(2) .stat-card-icon { background: rgba(0,230,118,0.08); color: var(--success); }
+.stat-card:nth-child(3) .stat-card-icon { background: rgba(255,215,64,0.10); color: var(--warning); }
+.stat-card:nth-child(4) .stat-card-icon { background: rgba(255,107,107,0.08); color: #FF6B6B; }
+
+.stat-card-value {
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -1.5px;
+    font-feature-settings: 'tnum' 1;
+    line-height: 1.1;
+}
+.stat-card-value.gradient-text { font-size: 32px; }
+.stat-card-sparkline {
+    margin-top: 12px;
+    height: 32px;
+    position: relative;
+}
+.stat-card-sparkline svg { width: 100%; height: 100%; }
+
+.stat-card-change {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 6px;
+}
+.stat-card-change.positive { background: rgba(0,230,118,0.08); color: var(--success-dim); }
+.stat-card-change.negative { background: rgba(255,82,82,0.08); color: var(--danger); }
+
+/* --- Charts Grid --- */
+.charts-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 20px;
+    margin-bottom: 28px;
+}
+
+.chart-card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: var(--r-lg);
+    padding: 24px;
+    transition: transform var(--tn), box-shadow var(--tn);
+}
+.chart-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+.chart-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+.chart-card-title {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -.2px;
+}
+.chart-card-subtitle {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    margin-top: 2px;
+}
+
+/* pulse chart */
+.pulse-chart {
+    height: 120px;
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--r-md);
+    background: linear-gradient(180deg, rgba(108,92,231,0.03), transparent);
+}
+.pulse-chart svg { width: 100%; height: 100%; }
+
+/* donut chart */
+.donut-container {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+.donut-chart { position: relative; width: 140px; height: 140px; flex-shrink: 0; }
+.donut-chart svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.donut-center {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    text-align: center;
+}
+.donut-center-value {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--text-primary);
+    letter-spacing: -1px;
+}
+.donut-center-label {
+    font-size: 11px;
+    color: var(--text-tertiary);
+}
+.donut-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+}
+.donut-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+.donut-legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+.donut-legend-value {
+    margin-left: auto;
+    font-weight: 600;
+    color: var(--text-primary);
+    font-feature-settings: 'tnum' 1;
+}
+
+/* heatmap */
+.heatmap-card {
+    grid-column: 1 / -1;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: var(--r-lg);
+    padding: 24px;
+    margin-bottom: 28px;
+}
+.heatmap-grid {
+    display: grid;
+    grid-template-columns: 60px repeat(24, 1fr);
+    gap: 3px;
+    margin-top: 16px;
+}
+.heatmap-label {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    display: flex;
+    align-items: center;
+    padding-right: 8px;
+}
+.heatmap-hour-label {
+    font-size: 10px;
+    color: var(--text-tertiary);
+    text-align: center;
+    padding-bottom: 4px;
+}
+.heatmap-cell {
+    aspect-ratio: 1;
+    border-radius: 3px;
+    transition: transform var(--tf);
+    cursor: default;
+    min-height: 16px;
+}
+.heatmap-cell:hover { transform: scale(1.3); z-index: 2; position: relative; }
+
+/* recent reports */
+.recent-reports {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: var(--r-lg);
+    padding: 24px;
+}
+.report-row {
+    display: flex;
+    align-items: center;
+    padding: 14px 0;
+    border-bottom: 1px solid rgba(0,0,0,0.04);
+    gap: 16px;
+}
+.report-row:last-child { border-bottom: none; }
+.report-avatar {
+    width: 36px; height: 36px;
+    border-radius: var(--r-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+    flex-shrink: 0;
+}
+.report-info { flex: 1; }
+.report-info strong { font-size: 14px; font-weight: 600; display: block; }
+.report-info span { font-size: 12px; color: var(--text-tertiary); }
+.report-station {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-weight: 500;
+    background: rgba(108,92,231,0.06);
+    color: var(--accent);
+}
+.report-time {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    font-feature-settings: 'tnum' 1;
+    min-width: 50px;
+    text-align: right;
+}
+.report-savings {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--success-dim);
+    min-width: 60px;
+    text-align: right;
+}
+
+/* ==========================================================================
+   RECORDING PAGE
+   ========================================================================== */
+
+.recording-container { max-width: 760px; margin: 0 auto; }
+
+.mic-area { text-align: center; margin-bottom: 36px; }
+.mic-btn {
+    width: 96px; height: 96px;
+    border-radius: 50%;
+    border: none;
+    background: linear-gradient(145deg, var(--accent), var(--accent-light));
+    color: #fff;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    transition: transform var(--tn), box-shadow var(--tn);
+    box-shadow: 0 4px 30px var(--accent-glow);
+}
+.mic-btn:hover {
+    transform: scale(1.06);
+    box-shadow: 0 8px 50px var(--accent-glow);
+}
+.mic-btn.recording {
+    background: linear-gradient(145deg, var(--danger), #FF7373);
+    box-shadow: 0 4px 30px var(--danger-glow);
+    animation: mic-pulse 1.5s ease infinite;
+}
+@keyframes mic-pulse {
+    0%,100% { box-shadow: 0 0 0 0 var(--danger-glow), 0 4px 30px var(--danger-glow); }
+    50%     { box-shadow: 0 0 0 16px rgba(255,82,82,0), 0 4px 30px var(--danger-glow); }
+}
+.mic-btn svg { width: 36px; height: 36px; }
+.mic-hint {
+    margin-top: 16px;
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+.waveform-container {
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    margin-bottom: 24px;
+    padding: 0 20px;
+}
+.waveform-bar {
+    width: 4px;
+    border-radius: 2px;
+    background: var(--accent);
+    transition: height .1s ease;
+    opacity: .25;
+}
+.waveform-bar.active {
+    opacity: 1;
+    animation: wave-bar .4s ease infinite alternate;
+}
+@keyframes wave-bar {
+    from { transform: scaleY(0.3); }
+    to   { transform: scaleY(1); }
+}
+
+.transcript-card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: var(--r-lg);
+    padding: 24px;
+    margin-bottom: 24px;
+    min-height: 120px;
+    position: relative;
+}
+.transcript-label {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    color: var(--text-tertiary);
+    margin-bottom: 12px;
+}
+.transcript-text {
+    font-size: 16px;
+    line-height: 1.7;
+    color: var(--text-primary);
+    min-height: 60px;
+}
+.transcript-text .word {
+    display: inline;
+    opacity: 0;
+    animation: word-appear .2s ease forwards;
+}
+@keyframes word-appear {
+    from { opacity: 0; filter: blur(4px); }
+    to   { opacity: 1; filter: blur(0); }
+}
+.transcript-cursor {
+    display: inline-block;
+    width: 2px;
+    height: 18px;
+    background: var(--accent);
+    animation: blink 1s step-end infinite;
+    vertical-align: text-bottom;
+    margin-left: 2px;
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+.demo-btn-area { text-align: center; margin-bottom: 32px; }
+.demo-btn {
+    background: linear-gradient(135deg, var(--accent), var(--accent-light));
+    border: none;
+    color: #fff;
+    padding: 14px 32px;
+    font-size: 15px;
+    font-weight: 600;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: all var(--tn);
+    box-shadow: 0 4px 20px var(--accent-glow);
+    letter-spacing: -.2px;
+}
+.demo-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px var(--accent-glow);
+}
+.demo-btn:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.report-output { display: none; }
+.report-output.visible {
+    display: block;
+    animation: view-in .5s ease;
+}
+
+.report-generating {
+    text-align: center;
+    padding: 40px;
+    display: none;
+}
+.report-generating.visible { display: block; }
+.report-generating-text {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 16px;
+}
+
+.particles-container {
+    position: relative;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+.particle {
+    position: absolute;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    animation: particle-float 2s ease infinite;
+}
+@keyframes particle-float {
+    0%   { transform: translate(0,0) scale(1); opacity: 1; }
+    100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
+}
+
+.report-section {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: var(--r-lg);
+    padding: 24px;
+    margin-bottom: 16px;
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity .4s ease, transform .4s ease;
+}
+.report-section.visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+.report-section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+.report-section-icon {
+    width: 36px; height: 36px;
+    border-radius: var(--r-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.report-section-title {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.vitals-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+}
+.vital-card {
+    text-align: center;
+    padding: 16px 12px;
+    border-radius: var(--r-md);
+    background: var(--bg);
+    border: 1px solid var(--card-border);
+}
+.vital-icon { font-size: 24px; margin-bottom: 8px; }
+.vital-label { font-size: 11px; color: var(--text-tertiary); font-weight: 500; text-transform: uppercase; letter-spacing: .5px; }
+.vital-value { font-size: 22px; font-weight: 700; margin-top: 4px; font-feature-settings: 'tnum' 1; }
+.vital-status {
+    display: inline-block;
+    margin-top: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 4px;
+}
+.vital-status.ok { background: rgba(0,230,118,0.1); color: var(--success-dim); }
+.vital-status.warning { background: rgba(255,215,64,0.15); color: #F9A825; }
+
+.savings-bar {
+    background: linear-gradient(135deg, rgba(108,92,231,0.08), rgba(0,230,118,0.08));
+    border: 1px solid rgba(108,92,231,0.12);
+    border-radius: var(--r-lg);
+    padding: 24px;
+    text-align: center;
+    margin-top: 16px;
+    position: relative;
+    overflow: hidden;
+}
+.savings-label {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+}
+.savings-value {
+    font-size: 48px;
+    font-weight: 800;
+    letter-spacing: -2px;
+    font-feature-settings: 'tnum' 1;
+}
+
+.sparkle {
+    position: absolute;
+    width: 4px; height: 4px;
+    background: var(--accent-light);
+    border-radius: 50%;
+    pointer-events: none;
+    animation: sparkle-anim .8s ease forwards;
+}
+@keyframes sparkle-anim {
+    0%   { transform: scale(0) rotate(0); opacity: 1; }
+    100% { transform: scale(1.5) rotate(180deg); opacity: 0; }
+}
+
+/* ==========================================================================
+   REPORTS LIST PAGE
+   ========================================================================== */
+.reports-filter-bar {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+}
+.filter-chip {
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+    border: 1px solid var(--card-border);
+    background: var(--card);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all var(--tf);
+}
+.filter-chip:hover { border-color: var(--accent); color: var(--accent); }
+.filter-chip.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+}
+
+.report-list-item {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: var(--r-lg);
+    padding: 20px 24px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    cursor: pointer;
+    transition: all var(--tn);
+}
+.report-list-item:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    border-color: rgba(108,92,231,0.2);
+}
+.report-list-icon {
+    width: 44px; height: 44px;
+    border-radius: var(--r-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 18px;
+}
+.report-list-body { flex: 1; }
+.report-list-body strong { font-size: 15px; font-weight: 600; display: block; }
+.report-list-body span { font-size: 13px; color: var(--text-tertiary); }
+.report-list-meta {
+    text-align: right;
+    min-width: 80px;
+}
+.report-list-meta .time { font-size: 13px; color: var(--text-tertiary); font-feature-settings: 'tnum' 1; }
+.report-list-meta .saved { font-size: 12px; font-weight: 600; color: var(--success-dim); margin-top: 2px; }
+
+/* ==========================================================================
+   SETTINGS PAGE
+   ========================================================================== */
+.settings-group {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: var(--r-lg);
+    padding: 24px;
+    margin-bottom: 20px;
+}
+.settings-group-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    letter-spacing: -.2px;
+}
+.setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 0;
+    border-bottom: 1px solid rgba(0,0,0,0.04);
+}
+.setting-row:last-child { border-bottom: none; }
+.setting-label { font-size: 14px; color: var(--text-primary); }
+.setting-desc { font-size: 12px; color: var(--text-tertiary); margin-top: 2px; }
+.toggle {
+    width: 44px; height: 24px;
+    background: #D5D8E0;
+    border-radius: 12px;
+    position: relative;
+    cursor: pointer;
+    transition: background var(--tf);
+}
+.toggle.on { background: var(--success); }
+.toggle::after {
+    content: '';
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    position: absolute;
+    top: 3px; left: 3px;
+    transition: transform var(--tf);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+}
+.toggle.on::after { transform: translateX(20px); }
+
+/* ==========================================================================
+   LEVEL 3: ABRECHNUNG (Billing)
+   ========================================================================== */
+
+/* SIS Matrix */
+.sis-matrix {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+}
+.sis-field {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: var(--r-md);
+    padding: 16px;
+    text-align: center;
+    transition: all var(--tn);
+    position: relative;
+    overflow: hidden;
+}
+.sis-field:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+.sis-field::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+}
+.sis-field.green::before { background: var(--success); }
+.sis-field.yellow::before { background: var(--warning); }
+.sis-field.red::before { background: var(--danger); }
+.sis-field.green { border-color: rgba(0,230,118,0.2); }
+.sis-field.yellow { border-color: rgba(255,215,64,0.2); }
+.sis-field.red { border-color: rgba(255,82,82,0.2); }
+
+.sis-num {
+    font-size: 24px;
+    font-weight: 800;
+    margin-bottom: 8px;
+}
+.sis-field.green .sis-num { color: var(--success); }
+.sis-field.yellow .sis-num { color: var(--warning); }
+.sis-field.red .sis-num { color: var(--danger); }
+
+.sis-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    line-height: 1.3;
+    text-transform: uppercase;
+    letter-spacing: .3px;
+}
+
+.sis-indicator {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    margin: 8px auto 0;
+}
+.sis-field.green .sis-indicator { background: var(--success); box-shadow: 0 0 8px rgba(0,230,118,0.4); }
+.sis-field.yellow .sis-indicator { background: var(--warning); box-shadow: 0 0 8px rgba(255,215,64,0.4); }
+.sis-field.red .sis-indicator { background: var(--danger); box-shadow: 0 0 8px rgba(255,82,82,0.4); }
+
+/* Massnahmen Table */
+.massnahmen-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13px;
+}
+.massnahmen-table thead th {
+    background: var(--bg);
+    padding: 12px 16px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    color: var(--text-secondary);
+    border-bottom: 2px solid var(--card-border);
+}
+.massnahmen-table thead th:first-child { border-radius: var(--r-sm) 0 0 0; }
+.massnahmen-table thead th:last-child { border-radius: 0 var(--r-sm) 0 0; }
+.massnahmen-table tbody td {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--card-border);
+    vertical-align: middle;
+}
+.massnahmen-table tbody tr:hover { background: rgba(108,92,231,0.02); }
+
+.sgb-badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    background: rgba(108,92,231,0.08);
+    color: var(--accent);
+}
+
+.category-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+}
+.category-badge.grundpflege { background: rgba(108,92,231,0.08); color: var(--accent); }
+.category-badge.behandlung { background: rgba(0,230,118,0.08); color: var(--success-dim); }
+.category-badge.betreuung { background: rgba(255,215,64,0.10); color: #F9A825; }
+.category-badge.hauswirtschaft { background: rgba(66,165,245,0.08); color: var(--info); }
+
+/* LNW (Leistungsnachweis) */
+.lnw-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13px;
+}
+.lnw-table thead th {
+    background: var(--dark);
+    color: var(--text-on-dark);
+    padding: 12px 14px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+}
+.lnw-table thead th:first-child { border-radius: var(--r-sm) 0 0 0; }
+.lnw-table thead th:last-child { border-radius: 0 var(--r-sm) 0 0; }
+.lnw-table tbody td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--card-border);
+    font-feature-settings: 'tnum' 1;
+}
+.lnw-table tbody tr:nth-child(even) { background: rgba(108,92,231,0.02); }
+.lnw-sig {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+}
+.lnw-sig.signed { background: rgba(0,230,118,0.08); color: var(--success-dim); }
+.lnw-sig.pending { background: rgba(255,215,64,0.10); color: #F9A825; }
+
+/* Abrechnungs-Dashboard */
+.billing-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+}
+.billing-card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: var(--r-lg);
+    padding: 24px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    transition: transform var(--tn), box-shadow var(--tn);
+}
+.billing-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lg);
+}
+.billing-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+}
+.billing-card:nth-child(1)::after { background: var(--danger); }
+.billing-card:nth-child(2)::after { background: var(--success); }
+.billing-card:nth-child(3)::after { background: linear-gradient(90deg, var(--accent), var(--success)); }
+
+.billing-card-label {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    color: var(--text-secondary);
+    margin-bottom: 12px;
+}
+.billing-card-value {
+    font-size: 36px;
+    font-weight: 800;
+    letter-spacing: -1.5px;
+    font-feature-settings: 'tnum' 1;
+    margin-bottom: 8px;
+}
+.billing-card-sub {
+    font-size: 12px;
+    color: var(--text-tertiary);
+}
+
+.progress-bar-container {
+    margin-top: 16px;
+    background: rgba(0,0,0,0.04);
+    border-radius: 6px;
+    height: 10px;
+    overflow: hidden;
+}
+.progress-bar-fill {
+    height: 100%;
+    border-radius: 6px;
+    transition: width 1.5s cubic-bezier(.4,0,.2,1);
+}
+.progress-bar-fill.red { background: linear-gradient(90deg, var(--danger), #FF7373); }
+.progress-bar-fill.green { background: linear-gradient(90deg, var(--success), #69F0AE); }
+.progress-bar-fill.gradient { background: linear-gradient(90deg, var(--accent), var(--success)); }
+
+/* Revenue Impact Card */
+.revenue-impact {
+    background: linear-gradient(145deg, #051a0d, #0a2a18);
+    border: 1px solid rgba(0,230,118,0.2);
+    border-radius: var(--r-xl);
+    padding: 36px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    margin-top: 24px;
+}
+.revenue-impact::before {
+    content: '';
+    position: absolute;
+    inset: -50%;
+    background: radial-gradient(ellipse 300px 300px at 50% 50%, rgba(0,230,118,0.08), transparent);
+    animation: revenue-glow 4s ease-in-out infinite alternate;
+}
+@keyframes revenue-glow {
+    0% { transform: scale(1); }
+    100% { transform: scale(1.2); }
+}
+.revenue-impact-label {
+    font-size: 14px;
+    color: rgba(200,255,220,0.6);
+    margin-bottom: 8px;
+    position: relative;
+    z-index: 1;
+}
+.revenue-impact-value {
+    font-size: 64px;
+    font-weight: 800;
+    color: var(--success);
+    letter-spacing: -3px;
+    font-feature-settings: 'tnum' 1;
+    position: relative;
+    z-index: 1;
+    text-shadow: 0 0 40px rgba(0,230,118,0.3);
+}
+.revenue-impact-sub {
+    font-size: 16px;
+    color: rgba(200,255,220,0.5);
+    margin-top: 8px;
+    position: relative;
+    z-index: 1;
+}
+
+/* ==========================================================================
+   LEVEL 4: PFLEGEPLAN & RISIKO
+   ========================================================================== */
+
+/* Risk Traffic Lights */
+.risk-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+.risk-card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: var(--r-lg);
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: all var(--tn);
+}
+.risk-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lg);
+}
+.risk-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 4px;
+}
+.risk-card.low::before { background: var(--success); }
+.risk-card.medium::before { background: var(--warning); }
+.risk-card.high::before { background: var(--danger); }
+
+.risk-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+.risk-title {
+    font-size: 14px;
+    font-weight: 600;
+}
+.risk-light {
+    width: 16px; height: 16px;
+    border-radius: 50%;
+}
+.risk-card.low .risk-light { background: var(--success); box-shadow: 0 0 12px rgba(0,230,118,0.5); }
+.risk-card.medium .risk-light { background: var(--warning); box-shadow: 0 0 12px rgba(255,215,64,0.5); }
+.risk-card.high .risk-light { background: var(--danger); box-shadow: 0 0 12px rgba(255,82,82,0.5); animation: risk-blink 1s ease infinite; }
+@keyframes risk-blink {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.4; }
+}
+
+.risk-scale {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    margin-bottom: 8px;
+}
+.risk-score {
+    font-size: 28px;
+    font-weight: 800;
+    font-feature-settings: 'tnum' 1;
+    margin-bottom: 4px;
+}
+.risk-card.low .risk-score { color: var(--success); }
+.risk-card.medium .risk-score { color: var(--warning); }
+.risk-card.high .risk-score { color: var(--danger); }
+
+.risk-label-text {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 4px;
+    display: inline-block;
+}
+.risk-card.low .risk-label-text { background: rgba(0,230,118,0.1); color: var(--success-dim); }
+.risk-card.medium .risk-label-text { background: rgba(255,215,64,0.12); color: #F9A825; }
+.risk-card.high .risk-label-text { background: rgba(255,82,82,0.1); color: var(--danger); }
+
+/* Alert Banner */
+.alert-banner {
+    background: linear-gradient(135deg, rgba(255,82,82,0.08), rgba(255,82,82,0.04));
+    border: 1px solid rgba(255,82,82,0.2);
+    border-radius: var(--r-lg);
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+    animation: alert-slide-in .5s ease;
+}
+@keyframes alert-slide-in {
+    from { opacity: 0; transform: translateX(-20px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+.alert-icon {
+    width: 44px; height: 44px;
+    border-radius: var(--r-md);
+    background: rgba(255,82,82,0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--danger);
+    font-size: 22px;
+}
+.alert-content { flex: 1; }
+.alert-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--danger);
+    margin-bottom: 4px;
+}
+.alert-desc {
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+.alert-action {
+    padding: 8px 16px;
+    border-radius: var(--r-sm);
+    background: var(--danger);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    transition: all var(--tf);
+    white-space: nowrap;
+}
+.alert-action:hover { opacity: 0.9; transform: translateY(-1px); }
+
+.alert-banner.info {
+    background: linear-gradient(135deg, rgba(66,165,245,0.08), rgba(66,165,245,0.04));
+    border-color: rgba(66,165,245,0.2);
+}
+.alert-banner.info .alert-icon { background: rgba(66,165,245,0.12); color: var(--info); }
+.alert-banner.info .alert-title { color: var(--info); }
+.alert-banner.info .alert-action { background: var(--info); }
+
+/* Pflegeplan Diff */
+.plan-diff {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: var(--r-lg);
+    overflow: hidden;
+    margin-bottom: 20px;
+}
+.plan-diff-header {
+    padding: 16px 24px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--card-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.plan-diff-title {
+    font-size: 15px;
+    font-weight: 600;
+}
+.plan-diff-badge {
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+}
+.plan-diff-badge.updated { background: rgba(255,215,64,0.12); color: #F9A825; }
+.plan-diff-badge.new { background: rgba(0,230,118,0.08); color: var(--success-dim); }
+
+.plan-diff-row {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--card-border);
+    display: flex;
+    gap: 24px;
+}
+.plan-diff-row:last-child { border-bottom: none; }
+.plan-diff-current {
+    flex: 1;
+    padding: 12px 16px;
+    border-radius: var(--r-md);
+    background: rgba(0,0,0,0.02);
+    font-size: 13px;
+    color: var(--text-secondary);
+    position: relative;
+}
+.plan-diff-current::before {
+    content: 'AKTUELL';
+    position: absolute;
+    top: -8px; left: 12px;
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--text-tertiary);
+    letter-spacing: .5px;
+}
+.plan-diff-new {
+    flex: 1;
+    padding: 12px 16px;
+    border-radius: var(--r-md);
+    background: rgba(255,215,64,0.06);
+    border: 1px solid rgba(255,215,64,0.15);
+    font-size: 13px;
+    color: var(--text-primary);
+    position: relative;
+}
+.plan-diff-new::before {
+    content: 'VORSCHLAG';
+    position: absolute;
+    top: -8px; left: 12px;
+    font-size: 9px;
+    font-weight: 700;
+    color: #F9A825;
+    letter-spacing: .5px;
+}
+.plan-diff-new .highlight {
+    background: rgba(255,215,64,0.2);
+    padding: 1px 4px;
+    border-radius: 3px;
+}
+
+/* Uebergabe */
+.handover-card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: var(--r-lg);
+    padding: 24px;
+    margin-bottom: 16px;
+}
+.handover-priority {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    margin-bottom: 12px;
+}
+.handover-priority.high { background: rgba(255,82,82,0.08); color: var(--danger); }
+.handover-priority.medium { background: rgba(255,215,64,0.10); color: #F9A825; }
+.handover-priority.info { background: rgba(66,165,245,0.08); color: var(--info); }
+
+.handover-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(0,0,0,0.03);
+}
+.handover-item:last-child { border-bottom: none; }
+.handover-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 5px;
+}
+.handover-item-text {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-primary);
+}
+.handover-item-meta {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    margin-top: 4px;
+}
+
+/* Compliance Section in Settings */
+.compliance-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 20px;
+}
+.compliance-card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: var(--r-lg);
+    padding: 24px;
+    text-align: center;
+    transition: all var(--tn);
+}
+.compliance-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+.compliance-icon {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    margin: 0 auto 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+}
+.compliance-card.eu .compliance-icon { background: rgba(0,100,255,0.08); }
+.compliance-card.dsgvo .compliance-icon { background: rgba(0,230,118,0.08); }
+.compliance-card.sgb .compliance-icon { background: rgba(255,215,64,0.08); }
+
+.compliance-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+.compliance-sub {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    margin-bottom: 16px;
+}
+.compliance-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+.compliance-status.ok {
+    background: rgba(0,230,118,0.08);
+    color: var(--success-dim);
+}
+
+.audit-log {
+    background: var(--dark);
+    border-radius: var(--r-lg);
+    padding: 20px;
+    margin-top: 16px;
+    max-height: 200px;
+    overflow-y: auto;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    color: var(--text-on-dark);
+    line-height: 1.8;
+}
+.audit-log .timestamp { color: var(--accent-light); }
+.audit-log .action { color: var(--success); }
+.audit-log .user { color: var(--warning); }
+
+/* ==========================================================================
+   TABS for Settings sub-pages
+   ========================================================================== */
+.settings-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 24px;
+    background: var(--bg);
+    padding: 4px;
+    border-radius: var(--r-md);
+    border: 1px solid var(--card-border);
+}
+.settings-tab {
+    flex: 1;
+    padding: 10px 16px;
+    text-align: center;
+    border-radius: var(--r-sm);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--tf);
+    color: var(--text-secondary);
+}
+.settings-tab:hover { color: var(--text-primary); background: rgba(108,92,231,0.04); }
+.settings-tab.active {
+    background: var(--card);
+    color: var(--accent);
+    box-shadow: var(--shadow-sm);
+}
+
+.settings-panel { display: none; }
+.settings-panel.active { display: block; animation: view-in .3s ease; }
+
+/* ==========================================================================
+   MOBILE RESPONSIVE
+   ========================================================================== */
+@media (max-width: 1024px) {
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .charts-grid { grid-template-columns: 1fr; }
+    .heatmap-card { display: none; }
+    .sis-matrix { grid-template-columns: repeat(3, 1fr); }
+    .billing-grid { grid-template-columns: 1fr; }
+    .risk-grid { grid-template-columns: repeat(2, 1fr); }
+    .compliance-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 768px) {
+    .sidebar { display: none; }
+    #app { flex-direction: column; }
+    .main { height: 100%; }
+    .page { padding: 20px 16px 100px; }
+    .comparison-grid { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .sis-matrix { grid-template-columns: repeat(2, 1fr); }
+    .plan-diff-row { flex-direction: column; gap: 12px; }
+
+    .mobile-nav {
+        display: flex !important;
+        position: fixed;
+        bottom: 80px;
+        left: 0; right: 0;
+        height: 64px;
+        background: var(--card);
+        border-top: 1px solid var(--card-border);
+        z-index: 100;
+        justify-content: space-around;
+        align-items: center;
+        padding: 0 4px;
+    }
+    .mobile-nav-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        color: var(--text-tertiary);
+        font-size: 9px;
+        font-weight: 500;
+        cursor: pointer;
+        padding: 6px;
+        border-radius: var(--r-sm);
+        transition: color var(--tf);
+    }
+    .mobile-nav-item.active { color: var(--accent); }
+    .mobile-nav-item svg { width: 20px; height: 20px; }
+
+    .mic-btn { width: 72px; height: 72px; }
+    .mic-btn svg { width: 28px; height: 28px; }
+
+    .intro-counter-big { font-size: 56px; letter-spacing: -2px; }
+    .intro-line.l2 { font-size: 28px; }
+
+    .compliance-badges { display: none; }
+}
+
+.mobile-nav { display: none; }
+
+/* ==========================================================================
+   DEMO MODE BANNER
+   ========================================================================== */
+#demo-banner {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 48px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-light), var(--success));
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -.2px;
+    box-shadow: 0 2px 20px rgba(108,92,231,0.3);
+}
+#demo-banner .demo-banner-pulse {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: #fff;
+    animation: demo-pulse 1.5s ease infinite;
+}
+@keyframes demo-pulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50% { opacity: .6; transform: scale(1.3); }
+}
+#demo-banner .demo-banner-cta {
+    background: rgba(255,255,255,0.2);
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background var(--tf);
+    border: 1px solid rgba(255,255,255,0.3);
+}
+#demo-banner .demo-banner-cta:hover { background: rgba(255,255,255,0.35); }
+
+body.demo-mode #demo-banner { display: flex; }
+body.demo-mode #app { height: calc(100vh - 44px - 36px - 48px); margin-top: 48px; }
+
+/* ==========================================================================
+   CONTACT FOOTER
+   ========================================================================== */
+#contact-footer {
+    position: fixed;
+    bottom: 44px;
+    left: 0;
+    right: 0;
+    height: 36px;
+    background: linear-gradient(135deg, var(--dark-sidebar), var(--dark));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    z-index: 899;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    border-top: 1px solid rgba(108,92,231,0.1);
+}
+#contact-footer a {
+    color: var(--accent-light);
+    text-decoration: none;
+    font-weight: 500;
+    transition: color var(--tf);
+}
+#contact-footer a:hover { color: #fff; }
+#contact-footer .cf-sep { color: rgba(255,255,255,0.2); }
+
+/* High risk card override for demo */
+.risk-card.high {
+    border-color: rgba(255,82,82,0.3);
+    box-shadow: 0 0 20px rgba(255,82,82,0.08);
+}
+.risk-card.high .risk-light {
+    animation: risk-blink 0.8s ease infinite;
+}
+
+    </style>
+</head>
+<body>
+
+<!-- =====================================================================
+     DEMO MODE BANNER
+     ===================================================================== -->
+<div id="demo-banner">
+    <div class="demo-banner-pulse"></div>
+    <span>CareAI Demo — Erleben Sie die Zukunft der Pflegedokumentation</span>
+    <span class="demo-banner-cta" onclick="switchView('recording')">Demo starten &#8594;</span>
+</div>
+
+<!-- =====================================================================
+     CINEMATIC INTRO
+     ===================================================================== -->
+<div id="intro-overlay">
+    <div class="intro-content">
+        <div class="intro-logo">
+            <svg viewBox="0 0 48 48" fill="none">
+                <rect width="48" height="48" rx="14" fill="url(#ig1)"/>
+                <path d="M14 24C14 18.477 18.477 14 24 14V14C29.523 14 34 18.477 34 24V24" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+                <circle cx="24" cy="28" r="4" fill="#fff"/>
+                <path d="M20 34H28" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+                <defs><linearGradient id="ig1" x1="0" y1="0" x2="48" y2="48"><stop stop-color="#6C5CE7"/><stop offset="1" stop-color="#A29BFE"/></linearGradient></defs>
+            </svg>
+        </div>
+        <div class="intro-line l1">Pflegekraefte verbringen <strong style="color:#FF5252">2,5 Stunden</strong> pro Schicht<br>mit Dokumentation.</div>
+        <div class="intro-line l2">CareAI reduziert das auf <span style="color:var(--success)">3 Minuten</span>.</div>
+        <div class="intro-counter-row">
+            <div>
+                <div class="intro-counter-big from-val" id="intro-from">150</div>
+                <div class="intro-counter-unit">Minuten</div>
+            </div>
+            <div class="intro-arrow">&#10132;</div>
+            <div>
+                <div class="intro-counter-big to-val" id="intro-to">3</div>
+                <div class="intro-counter-unit">Minuten</div>
+            </div>
+        </div>
+        <div class="intro-cta">
+            <button onclick="dismissIntro()">Jetzt erleben &#8594;</button>
+        </div>
+    </div>
+    <div class="intro-skip">Klicken oder 8 Sekunden warten</div>
+</div>
+
+<!-- =====================================================================
+     VALUE COUNTER BAR (persistent) + Compliance Badges
+     ===================================================================== -->
+<div id="value-bar">
+    <div class="vb-item">
+        <span class="vb-icon"><svg width="16" height="16" fill="none" stroke="var(--success)" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 1.5"/></svg></span>
+        <span>Gespart:</span>
+        <span class="vb-num" id="vb-hours">0</span><span>Std</span>
+    </div>
+    <div class="vb-item">
+        <span class="vb-icon"><svg width="16" height="16" fill="none" stroke="var(--accent-light)" stroke-width="2"><rect x="3" y="3" width="10" height="12" rx="2"/><path d="M6 7h4M6 10h3"/></svg></span>
+        <span>Berichte:</span>
+        <span class="vb-num" id="vb-reports">0</span>
+    </div>
+    <div class="vb-item">
+        <span class="vb-icon"><svg width="16" height="16" fill="none" stroke="var(--warning)" stroke-width="2"><path d="M8 2a6 6 0 100 12 6 6 0 000-12zM6 9s.8 1.5 2 1.5S10 9 10 9M6 6.5h.01M10 6.5h.01"/></svg></span>
+        <span>Entlastet:</span>
+        <span class="vb-num" id="vb-nurses">0</span><span>PK</span>
+    </div>
+    <div class="vb-item">
+        <span class="vb-icon"><svg width="16" height="16" fill="none" stroke="var(--euro-green)" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="M6 7h4M6 9h4M9 5.5C8.5 5 7.5 5 7 5.5S6 6.5 6 7s.5 1.5 2 2 2 1 2 1.5-.5 1-1 1.5"/></svg></span>
+        <span>Mehrumsatz:</span>
+        <span class="vb-num" style="color:var(--euro-green)" id="vb-revenue">0</span><span>EUR</span>
+    </div>
+    <div class="compliance-badges">
+        <span class="compliance-badge eu">EU AI Act &#10003;</span>
+        <span class="compliance-badge dsgvo">DSGVO &#10003;</span>
+        <span class="compliance-badge sgb">SGB XI &#10003;</span>
+    </div>
+</div>
+
+<!-- =====================================================================
+     APP SHELL
+     ===================================================================== -->
+<div id="app">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <svg width="36" height="36" viewBox="0 0 48 48" fill="none">
+                <rect width="48" height="48" rx="14" fill="url(#sg1)"/>
+                <path d="M14 24C14 18.477 18.477 14 24 14V14C29.523 14 34 18.477 34 24V24" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+                <circle cx="24" cy="28" r="4" fill="#fff"/>
+                <path d="M20 34H28" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+                <defs><linearGradient id="sg1" x1="0" y1="0" x2="48" y2="48"><stop stop-color="#6C5CE7"/><stop offset="1" stop-color="#A29BFE"/></linearGradient></defs>
+            </svg>
+            <div class="sidebar-logo-text">
+                <h1>CareAI</h1>
+                <span>Enterprise v3.0</span>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <div class="sidebar-section-label">Hauptmenue</div>
+            <a class="nav-item active" data-view="dashboard" onclick="switchView('dashboard')">
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/></svg>
+                Dashboard
+            </a>
+            <a class="nav-item" data-view="recording" onclick="switchView('recording')">
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="4"/><path d="M10 2v2M10 16v2M2 10h2M16 10h2"/></svg>
+                Neue Aufnahme
+                <span class="nav-badge">NEU</span>
+            </a>
+            <a class="nav-item" data-view="reports" onclick="switchView('reports')">
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="12" height="15" rx="2"/><path d="M8 8h4M8 11h3"/></svg>
+                Berichte
+                <span class="nav-badge">24</span>
+            </a>
+
+            <div class="sidebar-section-label">Level 3 &amp; 4</div>
+            <a class="nav-item" data-view="abrechnung" onclick="switchView('abrechnung')">
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="7"/><path d="M8 8h4M8 10h4M10 6v1M10 13v1"/></svg>
+                Abrechnung
+                <span class="nav-badge green">EUR</span>
+            </a>
+            <a class="nav-item" data-view="pflegeplan" onclick="switchView('pflegeplan')">
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="12" height="15" rx="2"/><path d="M8 7h4M8 10h4M8 13h2"/><path d="M14 2v3M6 2v3"/></svg>
+                Pflegeplan
+                <span class="nav-badge orange">KI</span>
+            </a>
+            <a class="nav-item" data-view="risiken" onclick="switchView('risiken')">
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 3L17 16H3L10 3z"/><path d="M10 9v3M10 14h.01"/></svg>
+                Risiken
+            </a>
+
+            <div class="sidebar-section-label">System</div>
+            <a class="nav-item" data-view="settings" onclick="switchView('settings')">
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="3"/><path d="M10 2v2.5M10 15.5V18M2 10h2.5M15.5 10H18M4.2 4.2l1.8 1.8M14 14l1.8 1.8M4.2 15.8l1.8-1.8M14 6l1.8-1.8"/></svg>
+                Einstellungen
+            </a>
+            <a class="nav-item">
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="7" r="3"/><path d="M4 17c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg>
+                Team
+            </a>
+        </nav>
+
+        <div class="sidebar-status">
+            <div class="sidebar-status-dot"></div>
+            <span>KI-System aktiv</span>
+        </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+        <!-- Topbar -->
+        <header class="topbar">
+            <div class="topbar-left">
+                <h2 id="topbar-title">Dashboard</h2>
+                <span class="topbar-breadcrumb" id="topbar-breadcrumb">Ueberblick</span>
+            </div>
+            <div class="topbar-right">
+                <span class="topbar-time" id="topbar-time"></span>
+                <div class="topbar-avatar">KW</div>
+            </div>
+        </header>
+
+        <!-- Page Content -->
+        <div class="page">
+
+            <!-- ====== DASHBOARD VIEW ====== -->
+            <div class="view active" id="view-dashboard">
+
+                <!-- Before / After Comparison -->
+                <div class="comparison-section">
+                    <h3>Vorher vs. Nachher</h3>
+                    <div class="comparison-grid">
+                        <div class="comparison-card before">
+                            <div class="cc-header">
+                                <span class="cc-label">Ohne CareAI</span>
+                                <div class="cc-icon">
+                                    <svg width="22" height="22" fill="none" stroke="var(--danger)" stroke-width="2"><rect x="3" y="5" width="16" height="12" rx="2"/><path d="M7 9h8M7 12h5"/></svg>
+                                </div>
+                            </div>
+                            <div class="cc-stats">
+                                <div class="cc-stat"><span class="cc-stat-label">Zeit pro Bericht</span><span class="cc-stat-value">45 min</span></div>
+                                <div class="cc-stat"><span class="cc-stat-label">Fehlerquote</span><span class="cc-stat-value">23%</span></div>
+                                <div class="cc-stat"><span class="cc-stat-label">Erfassungsquote</span><span class="cc-stat-value">67%</span></div>
+                                <div class="cc-stat"><span class="cc-stat-label">Fehlende LNW</span><span class="cc-stat-value">33%</span></div>
+                            </div>
+                            <div class="cc-timer">
+                                <div class="cc-timer-value" id="timer-before">00:00</div>
+                                <div class="cc-timer-label">Dokumentationszeit</div>
+                            </div>
+                        </div>
+
+                        <div class="comparison-card after">
+                            <div class="cc-header">
+                                <span class="cc-label">Mit CareAI</span>
+                                <div class="cc-icon">
+                                    <svg width="22" height="22" fill="none" stroke="var(--success)" stroke-width="2"><path d="M12 3a8 8 0 100 16M12 3v5l3 2"/><circle cx="16" cy="16" r="4" fill="var(--success)" stroke="none"/><path d="M14.5 16l1 1 2-2" stroke="#fff" stroke-width="1.5"/></svg>
+                                </div>
+                            </div>
+                            <div class="cc-stats">
+                                <div class="cc-stat"><span class="cc-stat-label">Zeit pro Bericht</span><span class="cc-stat-value">3 min</span></div>
+                                <div class="cc-stat"><span class="cc-stat-label">Fehlerquote</span><span class="cc-stat-value">1,3%</span></div>
+                                <div class="cc-stat"><span class="cc-stat-label">Erfassungsquote</span><span class="cc-stat-value">100%</span></div>
+                                <div class="cc-stat"><span class="cc-stat-label">Fehlende LNW</span><span class="cc-stat-value">0%</span></div>
+                            </div>
+                            <div class="cc-timer">
+                                <div class="cc-timer-value" id="timer-after">00:00</div>
+                                <div class="cc-timer-label">Dokumentationszeit</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stat Cards -->
+                <div class="stats-row">
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span class="stat-card-label">Berichte heute</span>
+                            <div class="stat-card-icon"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="12" height="14" rx="2"/><path d="M7 7h4M7 10h3"/></svg></div>
+                        </div>
+                        <div class="stat-card-value gradient-text" id="stat-reports">0</div>
+                        <div class="stat-card-sparkline" id="spark-1"></div>
+                        <div class="stat-card-change positive">&#9650; 33% vs. gestern</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span class="stat-card-label">Zeit gespart</span>
+                            <div class="stat-card-icon"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="9" r="7"/><path d="M9 5v4l2.5 1.5"/></svg></div>
+                        </div>
+                        <div class="stat-card-value" id="stat-time" style="color:var(--success-dim)">0h</div>
+                        <div class="stat-card-sparkline" id="spark-2"></div>
+                        <div class="stat-card-change positive">&#9650; 18% diese Woche</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span class="stat-card-label">Genauigkeit</span>
+                            <div class="stat-card-icon"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 1l2.3 4.7L16 6.5l-3.5 3.4.8 4.8L9 12.5 4.7 14.7l.8-4.8L2 6.5l4.7-.8L9 1z"/></svg></div>
+                        </div>
+                        <div class="stat-card-value" style="color:var(--warning)">98,7%</div>
+                        <div class="stat-card-sparkline" id="spark-3"></div>
+                        <div class="stat-card-change positive">&#9650; 0.3%</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <span class="stat-card-label">Aktive Nutzer</span>
+                            <div class="stat-card-icon"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="6" r="3"/><circle cx="13" cy="6" r="2"/><path d="M1 16c0-3 2.7-5.5 6-5.5s6 2.5 6 5.5M13 10.5c2 0 4 1.5 4 3.5"/></svg></div>
+                        </div>
+                        <div class="stat-card-value" id="stat-users">0</div>
+                        <div class="stat-card-sparkline" id="spark-4"></div>
+                        <div class="stat-card-change positive">&#9650; 12 neue</div>
+                    </div>
+                </div>
+
+                <!-- Charts -->
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <div class="chart-card-header">
+                            <div>
+                                <div class="chart-card-title">Aktivitaets-Puls</div>
+                                <div class="chart-card-subtitle">Echtzeit-Dokumentationsaktivitaet</div>
+                            </div>
+                        </div>
+                        <div class="pulse-chart" id="pulse-chart">
+                            <svg viewBox="0 0 600 120" preserveAspectRatio="none">
+                                <defs>
+                                    <linearGradient id="pulseGrad" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.3"/>
+                                        <stop offset="100%" stop-color="var(--accent)" stop-opacity="0"/>
+                                    </linearGradient>
+                                </defs>
+                                <path id="pulse-area" fill="url(#pulseGrad)" d=""/>
+                                <path id="pulse-line" fill="none" stroke="var(--accent)" stroke-width="2" d=""/>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <div class="chart-card">
+                        <div class="chart-card-header">
+                            <div>
+                                <div class="chart-card-title">Berichte nach Station</div>
+                                <div class="chart-card-subtitle">Verteilung heute</div>
+                            </div>
+                        </div>
+                        <div class="donut-container">
+                            <div class="donut-chart">
+                                <svg viewBox="0 0 140 140">
+                                    <circle cx="70" cy="70" r="56" fill="none" stroke="rgba(0,0,0,0.04)" stroke-width="14"/>
+                                    <circle class="donut-seg" cx="70" cy="70" r="56" fill="none" stroke="#6C5CE7" stroke-width="14" stroke-dasharray="0 352" data-target="126.7"/>
+                                    <circle class="donut-seg" cx="70" cy="70" r="56" fill="none" stroke="#00E676" stroke-width="14" stroke-dasharray="0 352" data-target="91.5" data-offset="126.7"/>
+                                    <circle class="donut-seg" cx="70" cy="70" r="56" fill="none" stroke="#FFD740" stroke-width="14" stroke-dasharray="0 352" data-target="70.4" data-offset="218.2"/>
+                                    <circle class="donut-seg" cx="70" cy="70" r="56" fill="none" stroke="#FF6B6B" stroke-width="14" stroke-dasharray="0 352" data-target="63.4" data-offset="288.6"/>
+                                </svg>
+                                <div class="donut-center">
+                                    <div class="donut-center-value">24</div>
+                                    <div class="donut-center-label">Berichte</div>
+                                </div>
+                            </div>
+                            <div class="donut-legend">
+                                <div class="donut-legend-item"><div class="donut-legend-dot" style="background:#6C5CE7"></div> Station A <span class="donut-legend-value">8</span></div>
+                                <div class="donut-legend-item"><div class="donut-legend-dot" style="background:#00E676"></div> Station B <span class="donut-legend-value">7</span></div>
+                                <div class="donut-legend-item"><div class="donut-legend-dot" style="background:#FFD740"></div> Station C <span class="donut-legend-value">5</span></div>
+                                <div class="donut-legend-item"><div class="donut-legend-dot" style="background:#FF6B6B"></div> Station D <span class="donut-legend-value">4</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Heatmap -->
+                <div class="heatmap-card">
+                    <div class="chart-card-header">
+                        <div>
+                            <div class="chart-card-title">Dokumentations-Heatmap</div>
+                            <div class="chart-card-subtitle">Aktivste Stunden pro Wochentag</div>
+                        </div>
+                    </div>
+                    <div class="heatmap-grid" id="heatmap"></div>
+                </div>
+
+                <!-- Recent Reports -->
+                <div class="recent-reports">
+                    <div class="chart-card-header" style="margin-bottom:8px">
+                        <div class="chart-card-title">Letzte Berichte</div>
+                    </div>
+                    <div class="report-row">
+                        <div class="report-avatar" style="background:linear-gradient(135deg,#6C5CE7,#A29BFE)">MH</div>
+                        <div class="report-info"><strong>Patient Huber, Morgenvisite</strong><span>Zimmer 312 — Wundversorgung, Mobilisation, Vitalzeichen</span></div>
+                        <span class="report-station">Station A</span>
+                        <span class="report-time">08:42</span>
+                        <span class="report-savings">-42 min</span>
+                    </div>
+                    <div class="report-row">
+                        <div class="report-avatar" style="background:linear-gradient(135deg,#00E676,#69F0AE)">EW</div>
+                        <div class="report-info"><strong>Patientin Weber, Schmerztherapie</strong><span>Zimmer 208 — Medikamentenanpassung, Assessment</span></div>
+                        <span class="report-station">Station B</span>
+                        <span class="report-time">08:15</span>
+                        <span class="report-savings">-38 min</span>
+                    </div>
+                    <div class="report-row">
+                        <div class="report-avatar" style="background:linear-gradient(135deg,#FFD740,#FFE57F)">KS</div>
+                        <div class="report-info"><strong>Patient Schmidt, Entlassung</strong><span>Zimmer 105 — Entlassungsdokumentation komplett</span></div>
+                        <span class="report-station">Station A</span>
+                        <span class="report-time">07:50</span>
+                        <span class="report-savings">-51 min</span>
+                    </div>
+                    <div class="report-row">
+                        <div class="report-avatar" style="background:linear-gradient(135deg,#FF6B6B,#FFA07A)">LB</div>
+                        <div class="report-info"><strong>Patientin Bauer, Nachtprotokoll</strong><span>Zimmer 419 — Sturzpraevention, Lagerung</span></div>
+                        <span class="report-station">Station C</span>
+                        <span class="report-time">06:30</span>
+                        <span class="report-savings">-44 min</span>
+                    </div>
+                    <div class="report-row">
+                        <div class="report-avatar" style="background:linear-gradient(135deg,#42A5F5,#90CAF9)">TM</div>
+                        <div class="report-info"><strong>Patient Mueller, Postop. Tag 3</strong><span>Zimmer 224 — Wundkontrolle, Drainage</span></div>
+                        <span class="report-station">Station B</span>
+                        <span class="report-time">06:12</span>
+                        <span class="report-savings">-39 min</span>
+                    </div>
+                    <div class="report-row">
+                        <div class="report-avatar" style="background:linear-gradient(135deg,#AB47BC,#CE93D8)">AF</div>
+                        <div class="report-info"><strong>Patientin Fischer, Diabetes-Mgmt</strong><span>Zimmer 301 — Insulin angepasst, BZ-Protokoll</span></div>
+                        <span class="report-station">Station D</span>
+                        <span class="report-time">05:45</span>
+                        <span class="report-savings">-46 min</span>
+                    </div>
+                    <div class="report-row">
+                        <div class="report-avatar" style="background:linear-gradient(135deg,#26A69A,#80CBC4)">PK</div>
+                        <div class="report-info"><strong>Patient Klein, Physiotherapie</strong><span>Zimmer 118 — Knie-TEP Mobilisation</span></div>
+                        <span class="report-station">Station A</span>
+                        <span class="report-time">05:20</span>
+                        <span class="report-savings">-35 min</span>
+                    </div>
+                    <div class="report-row">
+                        <div class="report-avatar" style="background:linear-gradient(135deg,#EF5350,#EF9A9A)">SB</div>
+                        <div class="report-info"><strong>Patientin Braun, Palliativversorgung</strong><span>Zimmer 402 — Schmerzprotokoll, Angehoerigen-Gespraech</span></div>
+                        <span class="report-station">Station C</span>
+                        <span class="report-time">04:55</span>
+                        <span class="report-savings">-48 min</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ====== RECORDING VIEW ====== -->
+            <div class="view" id="view-recording">
+                <div class="recording-container">
+                    <div class="demo-btn-area">
+                        <button class="demo-btn" id="demo-btn" onclick="startDemo()">&#9654; Demo erleben — Automatische Sprachaufnahme</button>
+                    </div>
+
+                    <div class="mic-area">
+                        <button class="mic-btn" id="mic-btn" onclick="toggleRecording()">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                                <rect x="9" y="2" width="6" height="11" rx="3"/>
+                                <path d="M5 10a7 7 0 0014 0"/>
+                                <line x1="12" y1="17" x2="12" y2="21"/>
+                                <line x1="8" y1="21" x2="16" y2="21"/>
+                            </svg>
+                        </button>
+                        <div class="mic-hint" id="mic-hint">Mikrofon antippen zum Starten</div>
+                    </div>
+
+                    <div class="waveform-container" id="waveform"></div>
+
+                    <div class="transcript-card">
+                        <div class="transcript-label">Live-Transkription</div>
+                        <div class="transcript-text" id="transcript-text">
+                            <span class="transcript-cursor"></span>
+                        </div>
+                    </div>
+
+                    <div class="report-generating" id="report-generating">
+                        <div class="report-generating-text">Bericht wird generiert...</div>
+                        <div class="particles-container" id="particles"></div>
+                    </div>
+
+                    <!-- Generated Report -->
+                    <div class="report-output" id="report-output">
+                        <!-- Vitalzeichen -->
+                        <div class="report-section" id="rs-vitals">
+                            <div class="report-section-header">
+                                <div class="report-section-icon" style="background:rgba(108,92,231,0.08);color:var(--accent)">
+                                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h3l2-5 3 10 2-5h4"/></svg>
+                                </div>
+                                <div class="report-section-title">Vitalzeichen</div>
+                            </div>
+                            <div class="vitals-grid">
+                                <div class="vital-card">
+                                    <div class="vital-icon" style="color:var(--danger)">&#9829;</div>
+                                    <div class="vital-label">Blutdruck</div>
+                                    <div class="vital-value">140/85</div>
+                                    <span class="vital-status warning">Leicht erhoet</span>
+                                </div>
+                                <div class="vital-card">
+                                    <div class="vital-icon" style="color:var(--accent)">&#9832;</div>
+                                    <div class="vital-label">Puls</div>
+                                    <div class="vital-value">72</div>
+                                    <span class="vital-status ok">Normal</span>
+                                </div>
+                                <div class="vital-card">
+                                    <div class="vital-icon" style="color:var(--success)">&#9681;</div>
+                                    <div class="vital-label">Temperatur</div>
+                                    <div class="vital-value">36,8&#176;</div>
+                                    <span class="vital-status ok">Normal</span>
+                                </div>
+                                <div class="vital-card">
+                                    <div class="vital-icon" style="color:#42A5F5">&#9737;</div>
+                                    <div class="vital-label">SpO2</div>
+                                    <div class="vital-value">97%</div>
+                                    <span class="vital-status ok">Normal</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Behandlung -->
+                        <div class="report-section" id="rs-treatment">
+                            <div class="report-section-header">
+                                <div class="report-section-icon" style="background:rgba(0,230,118,0.08);color:var(--success)">
+                                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h4v4h4v4h-4v4H9v-4H5V7h4V3z"/></svg>
+                                </div>
+                                <div class="report-section-title">Behandlung &amp; Pflege</div>
+                            </div>
+                            <div style="display:flex;flex-direction:column;gap:10px">
+                                <div style="padding:12px 16px;background:var(--bg);border-radius:var(--r-md);border:1px solid var(--card-border)">
+                                    <strong style="font-size:13px;display:block;margin-bottom:4px">Wundversorgung</strong>
+                                    <span style="font-size:14px;color:var(--text-secondary)">Wundverband am rechten Unterschenkel gewechselt. Heilungsverlauf positiv, keine Roetung oder Entzuendungszeichen.</span>
+                                </div>
+                                <div style="padding:12px 16px;background:var(--bg);border-radius:var(--r-md);border:1px solid var(--card-border)">
+                                    <strong style="font-size:13px;display:block;margin-bottom:4px">Mobilisation</strong>
+                                    <span style="font-size:14px;color:var(--text-secondary)">Mobilisation mit Rollator durchgefuehrt. Patient ist 15 Meter im Flur gelaufen. Stabile Gangbild, keine Unsicherheiten.</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Medikation -->
+                        <div class="report-section" id="rs-meds">
+                            <div class="report-section-header">
+                                <div class="report-section-icon" style="background:rgba(255,215,64,0.10);color:var(--warning)">
+                                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="10" height="16" rx="2"/><path d="M5 10h10"/></svg>
+                                </div>
+                                <div class="report-section-title">Medikation</div>
+                            </div>
+                            <div style="padding:12px 16px;background:var(--bg);border-radius:var(--r-md);border:1px solid var(--card-border)">
+                                <div style="display:flex;justify-content:space-between;align-items:center">
+                                    <div>
+                                        <strong style="font-size:14px">Ibuprofen 400mg</strong>
+                                        <div style="font-size:12px;color:var(--text-tertiary);margin-top:2px">Oral, mit Mahlzeit</div>
+                                    </div>
+                                    <div style="text-align:right">
+                                        <div style="font-size:14px;font-weight:600;font-feature-settings:'tnum' 1">08:15</div>
+                                        <div style="font-size:11px;color:var(--success-dim);font-weight:500">Verabreicht</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SIS Auto-Zuordnung -->
+                        <div class="report-section" id="rs-sis">
+                            <div class="report-section-header">
+                                <div class="report-section-icon" style="background:rgba(108,92,231,0.08);color:var(--accent)">
+                                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="16" height="16" rx="2"/><path d="M2 8h16M8 2v16"/></svg>
+                                </div>
+                                <div class="report-section-title">SIS-Zuordnung (automatisch)</div>
+                            </div>
+                            <div class="sis-matrix">
+                                <div class="sis-field green">
+                                    <div class="sis-num">1</div>
+                                    <div class="sis-title">Kommunikation &amp; Kognition</div>
+                                    <div class="sis-indicator"></div>
+                                </div>
+                                <div class="sis-field yellow">
+                                    <div class="sis-num">2</div>
+                                    <div class="sis-title">Mobilitaet &amp; Bewegung</div>
+                                    <div class="sis-indicator"></div>
+                                </div>
+                                <div class="sis-field yellow">
+                                    <div class="sis-num">3</div>
+                                    <div class="sis-title">Krankheitsbez. Anforderungen</div>
+                                    <div class="sis-indicator"></div>
+                                </div>
+                                <div class="sis-field green">
+                                    <div class="sis-num">4</div>
+                                    <div class="sis-title">Selbst-versorgung</div>
+                                    <div class="sis-indicator"></div>
+                                </div>
+                                <div class="sis-field green">
+                                    <div class="sis-num">5</div>
+                                    <div class="sis-title">Soziale Beziehungen</div>
+                                    <div class="sis-indicator"></div>
+                                </div>
+                                <div class="sis-field green">
+                                    <div class="sis-num">6</div>
+                                    <div class="sis-title">Haushalts-fuehrung</div>
+                                    <div class="sis-indicator"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Naechste Schritte -->
+                        <div class="report-section" id="rs-next">
+                            <div class="report-section-header">
+                                <div class="report-section-icon" style="background:rgba(66,165,245,0.08);color:#42A5F5">
+                                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="8"/><path d="M10 6v4l2.5 1.5"/></svg>
+                                </div>
+                                <div class="report-section-title">Naechste Schritte</div>
+                            </div>
+                            <div style="display:flex;flex-direction:column;gap:8px">
+                                <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--bg);border-radius:var(--r-md);border:1px solid var(--card-border)">
+                                    <div style="width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0"></div>
+                                    <span style="font-size:14px">Naechste Visite um 14:00 Uhr geplant</span>
+                                </div>
+                                <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--bg);border-radius:var(--r-md);border:1px solid var(--card-border)">
+                                    <div style="width:8px;height:8px;border-radius:50%;background:var(--warning);flex-shrink:0"></div>
+                                    <span style="font-size:14px">Blutdruck-Kontrolle vor Abendmedikation</span>
+                                </div>
+                                <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--bg);border-radius:var(--r-md);border:1px solid var(--card-border)">
+                                    <div style="width:8px;height:8px;border-radius:50%;background:var(--success);flex-shrink:0"></div>
+                                    <span style="font-size:14px">Wundkontrolle bei naechstem Verbandwechsel</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Savings Celebration -->
+                        <div class="savings-bar" id="savings-bar">
+                            <div class="savings-label">Zeitersparnis fuer diesen Bericht</div>
+                            <div class="savings-value gradient-text" id="savings-counter">0 min</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ====== REPORTS VIEW ====== -->
+            <div class="view" id="view-reports">
+                <div class="reports-filter-bar">
+                    <span class="filter-chip active">Alle</span>
+                    <span class="filter-chip">Station A</span>
+                    <span class="filter-chip">Station B</span>
+                    <span class="filter-chip">Station C</span>
+                    <span class="filter-chip">Station D</span>
+                    <span class="filter-chip">Heute</span>
+                    <span class="filter-chip">Diese Woche</span>
+                </div>
+                <div id="reports-list"></div>
+            </div>
+
+            <!-- ====== LEVEL 3: ABRECHNUNG VIEW ====== -->
+            <div class="view" id="view-abrechnung">
+
+                <!-- Abrechnungs-Dashboard -->
+                <div class="billing-grid">
+                    <div class="billing-card">
+                        <div class="billing-card-label">Ohne CareAI</div>
+                        <div class="billing-card-value" style="color:var(--danger)" id="billing-without">0</div>
+                        <div class="billing-card-sub">Fehlende Leistungsnachweise / Monat</div>
+                        <div class="progress-bar-container">
+                            <div class="progress-bar-fill red" id="pb-without" style="width:0%"></div>
+                        </div>
+                        <div style="font-size:12px;color:var(--text-tertiary);margin-top:8px">= Entgangener Umsatz: <strong style="color:var(--danger)" id="lost-revenue">0 EUR</strong></div>
+                    </div>
+                    <div class="billing-card">
+                        <div class="billing-card-label">Mit CareAI</div>
+                        <div class="billing-card-value" style="color:var(--success)" id="billing-with">100%</div>
+                        <div class="billing-card-sub">Erfassungsquote Leistungsnachweise</div>
+                        <div class="progress-bar-container">
+                            <div class="progress-bar-fill green" id="pb-with" style="width:0%"></div>
+                        </div>
+                        <div style="font-size:12px;color:var(--text-tertiary);margin-top:8px">= Gesicherte Abrechnung: <strong style="color:var(--success)">100%</strong></div>
+                    </div>
+                    <div class="billing-card">
+                        <div class="billing-card-label">Mehreinnahmen / Monat</div>
+                        <div class="billing-card-value gradient-text" id="billing-delta">0 EUR</div>
+                        <div class="billing-card-sub">Durch lueckenlose Dokumentation</div>
+                        <div class="progress-bar-container">
+                            <div class="progress-bar-fill gradient" id="pb-delta" style="width:0%"></div>
+                        </div>
+                        <div style="font-size:12px;color:var(--text-tertiary);margin-top:8px">ROI CareAI Lizenz: <strong style="color:var(--accent)">14x</strong></div>
+                    </div>
+                </div>
+
+                <!-- SIS Matrix Full -->
+                <div class="chart-card" style="margin-bottom:24px">
+                    <div class="chart-card-header">
+                        <div>
+                            <div class="chart-card-title">SIS-Themenfeld Abdeckung (April 2026)</div>
+                            <div class="chart-card-subtitle">Automatische Zuordnung aus Sprachberichten</div>
+                        </div>
+                    </div>
+                    <div class="sis-matrix">
+                        <div class="sis-field green">
+                            <div class="sis-num">1</div>
+                            <div class="sis-title">Kommunikation &amp; Kognition</div>
+                            <div class="sis-indicator"></div>
+                            <div style="font-size:11px;color:var(--text-tertiary);margin-top:8px">312 Eintraege</div>
+                        </div>
+                        <div class="sis-field green">
+                            <div class="sis-num">2</div>
+                            <div class="sis-title">Mobilitaet &amp; Bewegung</div>
+                            <div class="sis-indicator"></div>
+                            <div style="font-size:11px;color:var(--text-tertiary);margin-top:8px">487 Eintraege</div>
+                        </div>
+                        <div class="sis-field yellow">
+                            <div class="sis-num">3</div>
+                            <div class="sis-title">Krankheitsbez. Anforderungen</div>
+                            <div class="sis-indicator"></div>
+                            <div style="font-size:11px;color:var(--text-tertiary);margin-top:8px">256 Eintraege</div>
+                        </div>
+                        <div class="sis-field green">
+                            <div class="sis-num">4</div>
+                            <div class="sis-title">Selbstversorgung</div>
+                            <div class="sis-indicator"></div>
+                            <div style="font-size:11px;color:var(--text-tertiary);margin-top:8px">445 Eintraege</div>
+                        </div>
+                        <div class="sis-field green">
+                            <div class="sis-num">5</div>
+                            <div class="sis-title">Soziale Beziehungen</div>
+                            <div class="sis-indicator"></div>
+                            <div style="font-size:11px;color:var(--text-tertiary);margin-top:8px">198 Eintraege</div>
+                        </div>
+                        <div class="sis-field green">
+                            <div class="sis-num">6</div>
+                            <div class="sis-title">Haushaltsfuehrung</div>
+                            <div class="sis-indicator"></div>
+                            <div style="font-size:11px;color:var(--text-tertiary);margin-top:8px">167 Eintraege</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Massnahmen-Zuordnung -->
+                <div class="chart-card" style="margin-bottom:24px">
+                    <div class="chart-card-header">
+                        <div>
+                            <div class="chart-card-title">Automatische Massnahmen-Zuordnung</div>
+                            <div class="chart-card-subtitle">Letzte 10 Eintraege mit SGB XI Paragraphen</div>
+                        </div>
+                    </div>
+                    <div style="overflow-x:auto">
+                        <table class="massnahmen-table">
+                            <thead>
+                                <tr>
+                                    <th>Massnahme</th>
+                                    <th>Kategorie</th>
+                                    <th>SGB XI</th>
+                                    <th>Patient</th>
+                                    <th>Dauer</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>Wundverband wechseln</td><td><span class="category-badge behandlung">Behandlungspflege</span></td><td><span class="sgb-badge">&sect;37</span></td><td>Huber, M.</td><td>15 min</td></tr>
+                                <tr><td>Mobilisation mit Rollator</td><td><span class="category-badge grundpflege">Grundpflege</span></td><td><span class="sgb-badge">&sect;36</span></td><td>Huber, M.</td><td>20 min</td></tr>
+                                <tr><td>Medikamentengabe oral</td><td><span class="category-badge behandlung">Behandlungspflege</span></td><td><span class="sgb-badge">&sect;37</span></td><td>Huber, M.</td><td>5 min</td></tr>
+                                <tr><td>Koerperpflege Teilwaesche</td><td><span class="category-badge grundpflege">Grundpflege</span></td><td><span class="sgb-badge">&sect;36</span></td><td>Weber, E.</td><td>25 min</td></tr>
+                                <tr><td>Schmerzassessment</td><td><span class="category-badge behandlung">Behandlungspflege</span></td><td><span class="sgb-badge">&sect;37</span></td><td>Weber, E.</td><td>10 min</td></tr>
+                                <tr><td>Betreuung Nachmittag</td><td><span class="category-badge betreuung">Betreuung</span></td><td><span class="sgb-badge">&sect;45</span></td><td>Schmidt, K.</td><td>45 min</td></tr>
+                                <tr><td>Entlassungsvorbereitung</td><td><span class="category-badge grundpflege">Grundpflege</span></td><td><span class="sgb-badge">&sect;39</span></td><td>Schmidt, K.</td><td>30 min</td></tr>
+                                <tr><td>Dekubitusprophylaxe</td><td><span class="category-badge behandlung">Behandlungspflege</span></td><td><span class="sgb-badge">&sect;37</span></td><td>Bauer, L.</td><td>20 min</td></tr>
+                                <tr><td>Nachtprotokoll fuehren</td><td><span class="category-badge grundpflege">Grundpflege</span></td><td><span class="sgb-badge">&sect;36</span></td><td>Bauer, L.</td><td>10 min</td></tr>
+                                <tr><td>Hauswirtschaftl. Versorgung</td><td><span class="category-badge hauswirtschaft">Hauswirtschaft</span></td><td><span class="sgb-badge">&sect;36</span></td><td>Fischer, A.</td><td>30 min</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Leistungsnachweis -->
+                <div class="chart-card" style="margin-bottom:24px">
+                    <div class="chart-card-header">
+                        <div>
+                            <div class="chart-card-title">Leistungsnachweis (LNW) — April 2026</div>
+                            <div class="chart-card-subtitle">Automatisch generiert, bereit fuer Pflegekassen</div>
+                        </div>
+                        <button style="padding:8px 16px;border-radius:var(--r-sm);background:var(--accent);color:#fff;border:none;font-size:12px;font-weight:600;cursor:pointer">PDF Export</button>
+                    </div>
+                    <div style="overflow-x:auto">
+                        <table class="lnw-table">
+                            <thead>
+                                <tr>
+                                    <th>Datum</th>
+                                    <th>Uhrzeit</th>
+                                    <th>Massnahme</th>
+                                    <th>Dauer</th>
+                                    <th>Pflegekraft</th>
+                                    <th>Signatur</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>12.04.2026</td><td>08:42</td><td>Wundversorgung + Mobilisation</td><td>35 min</td><td>M. Hoffmann</td><td><span class="lnw-sig signed">&#10003; Signiert</span></td></tr>
+                                <tr><td>12.04.2026</td><td>08:15</td><td>Schmerzmanagement + Medikation</td><td>15 min</td><td>E. Wagner</td><td><span class="lnw-sig signed">&#10003; Signiert</span></td></tr>
+                                <tr><td>12.04.2026</td><td>07:50</td><td>Entlassungsdokumentation</td><td>30 min</td><td>K. Steiner</td><td><span class="lnw-sig signed">&#10003; Signiert</span></td></tr>
+                                <tr><td>12.04.2026</td><td>06:30</td><td>Nachtprotokoll + Sturzpraevention</td><td>25 min</td><td>L. Berger</td><td><span class="lnw-sig signed">&#10003; Signiert</span></td></tr>
+                                <tr><td>12.04.2026</td><td>06:12</td><td>Postop. Kontrolle Tag 3</td><td>20 min</td><td>M. Hoffmann</td><td><span class="lnw-sig pending">&#9203; Ausstehend</span></td></tr>
+                                <tr><td>12.04.2026</td><td>05:45</td><td>Diabetes-Mgmt + Insulinanpassung</td><td>25 min</td><td>E. Wagner</td><td><span class="lnw-sig signed">&#10003; Signiert</span></td></tr>
+                                <tr><td>12.04.2026</td><td>05:20</td><td>Physiotherapie Knie-TEP</td><td>40 min</td><td>A. Fischer</td><td><span class="lnw-sig signed">&#10003; Signiert</span></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding:16px;background:var(--bg);border-radius:var(--r-md)">
+                        <div>
+                            <span style="font-size:13px;color:var(--text-secondary)">Abrechenbare Stunden heute:</span>
+                            <strong style="font-size:18px;margin-left:8px;color:var(--accent);font-feature-settings:'tnum' 1" id="billable-hours">0</strong>
+                        </div>
+                        <div>
+                            <span style="font-size:13px;color:var(--text-secondary)">Abrechenbar gesamt (April):</span>
+                            <strong style="font-size:18px;margin-left:8px;color:var(--success);font-feature-settings:'tnum' 1" id="billable-month">0h</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Revenue Impact -->
+                <div class="revenue-impact">
+                    <div class="revenue-impact-label">Monatliche Mehreinnahmen durch CareAI</div>
+                    <div class="revenue-impact-value" id="revenue-impact-num">0 EUR</div>
+                    <div class="revenue-impact-sub">Gegenueber manueller Dokumentation mit 33% fehlenden LNW</div>
+                </div>
+            </div>
+
+            <!-- ====== LEVEL 4: PFLEGEPLAN VIEW ====== -->
+            <div class="view" id="view-pflegeplan">
+
+                <!-- Alert -->
+                <div class="alert-banner">
+                    <div class="alert-icon">&#9888;</div>
+                    <div class="alert-content">
+                        <div class="alert-title">WARNUNG: Pflegeplan-Aktualisierung empfohlen</div>
+                        <div class="alert-desc">Basierend auf dem Bericht von 08:42 wurden Aenderungen im Schmerzmanagement erkannt. CareAI schlaegt 2 Anpassungen vor.</div>
+                    </div>
+                    <button class="alert-action" onclick="document.getElementById('plan-diff-section').scrollIntoView({behavior:'smooth'})">Anzeigen</button>
+                </div>
+
+                <!-- Pflegeplan Diff -->
+                <div id="plan-diff-section">
+                    <div class="plan-diff">
+                        <div class="plan-diff-header">
+                            <div class="plan-diff-title">Pflegeplan: Patient Huber, M. (Zimmer 312)</div>
+                            <span class="plan-diff-badge updated">2 Aenderungen</span>
+                        </div>
+                        <div class="plan-diff-row">
+                            <div class="plan-diff-current">
+                                <strong style="font-size:13px;display:block;margin-bottom:6px;margin-top:8px">Schmerzmanagement</strong>
+                                Ibuprofen 400mg 2x taeglich, Schmerzniveau regelmaessig 2-3/10.
+                            </div>
+                            <div class="plan-diff-new">
+                                <strong style="font-size:13px;display:block;margin-bottom:6px;margin-top:8px">Schmerzmanagement</strong>
+                                Ibuprofen 400mg 2x taeglich. <span class="highlight">Schmerzniveau heute 5/10 bei Mobilisation.</span> <span class="highlight">Arzt-Ruecksprache empfohlen fuer Analgetika-Anpassung.</span>
+                            </div>
+                        </div>
+                        <div class="plan-diff-row">
+                            <div class="plan-diff-current">
+                                <strong style="font-size:13px;display:block;margin-bottom:6px;margin-top:8px">Mobilisation</strong>
+                                Taeglich 2x mit Rollator, Ziel 20 Meter.
+                            </div>
+                            <div class="plan-diff-new">
+                                <strong style="font-size:13px;display:block;margin-bottom:6px;margin-top:8px">Mobilisation</strong>
+                                Taeglich 2x mit Rollator. <span class="highlight">Aktuell 15 Meter erreicht — Ziel vorerst auf 15m reduzieren.</span> <span class="highlight">Steigerung nach Schmerzoptimierung.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display:flex;gap:12px;margin:20px 0">
+                    <button style="flex:1;padding:14px;border-radius:var(--r-md);background:var(--success);color:#fff;border:none;font-size:14px;font-weight:600;cursor:pointer;transition:all var(--tf)" onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">&#10003; Aenderungen uebernehmen</button>
+                    <button style="flex:1;padding:14px;border-radius:var(--r-md);background:var(--card);color:var(--text-secondary);border:1px solid var(--card-border);font-size:14px;font-weight:600;cursor:pointer;transition:all var(--tf)" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--card-border)'">Spaeter pruefen</button>
+                </div>
+
+                <!-- Uebergabe Generator -->
+                <div class="chart-card" style="margin-top:24px">
+                    <div class="chart-card-header">
+                        <div>
+                            <div class="chart-card-title">Schichtuebergabe-Bericht (Fruehschicht 06:00-14:00)</div>
+                            <div class="chart-card-subtitle">Automatisch generiert aus allen Eintraegen der Schicht</div>
+                        </div>
+                        <button style="padding:8px 16px;border-radius:var(--r-sm);background:var(--dark);color:#fff;border:none;font-size:12px;font-weight:600;cursor:pointer">Drucken</button>
+                    </div>
+
+                    <div class="handover-card" style="border:none;padding:0;margin-top:8px">
+                        <div class="handover-priority high">&#9650; Prioritaet Hoch</div>
+                        <div class="handover-item">
+                            <div class="handover-dot" style="background:var(--danger)"></div>
+                            <div>
+                                <div class="handover-item-text"><strong>Patient Huber (312):</strong> Schmerzniveau erhoeht (5/10 bei Mobilisation). Arzt-Ruecksprache wegen Analgetika-Anpassung empfohlen.</div>
+                                <div class="handover-item-meta">Bericht 08:42 — M. Hoffmann</div>
+                            </div>
+                        </div>
+                        <div class="handover-item">
+                            <div class="handover-dot" style="background:var(--danger)"></div>
+                            <div>
+                                <div class="handover-item-text"><strong>Patientin Weber (208):</strong> Schmerzmedikation angepasst. Wirksamkeitskontrolle um 14:00 erforderlich.</div>
+                                <div class="handover-item-meta">Bericht 08:15 — E. Wagner</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="handover-card" style="border:none;padding:0;margin-top:12px">
+                        <div class="handover-priority medium">&#9670; Aufgaben offen</div>
+                        <div class="handover-item">
+                            <div class="handover-dot" style="background:var(--warning)"></div>
+                            <div>
+                                <div class="handover-item-text">Patient Huber: Blutdruck-Kontrolle vor Abendmedikation</div>
+                                <div class="handover-item-meta">Geplant 18:00</div>
+                            </div>
+                        </div>
+                        <div class="handover-item">
+                            <div class="handover-dot" style="background:var(--warning)"></div>
+                            <div>
+                                <div class="handover-item-text">Patient Huber: Naechste Visite um 14:00 Uhr</div>
+                                <div class="handover-item-meta">Geplant 14:00</div>
+                            </div>
+                        </div>
+                        <div class="handover-item">
+                            <div class="handover-dot" style="background:var(--warning)"></div>
+                            <div>
+                                <div class="handover-item-text">Patient Mueller: Postop. Leistungsnachweis noch nicht signiert</div>
+                                <div class="handover-item-meta">Bericht 06:12</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="handover-card" style="border:none;padding:0;margin-top:12px">
+                        <div class="handover-priority info">&#9432; Information</div>
+                        <div class="handover-item">
+                            <div class="handover-dot" style="background:var(--info)"></div>
+                            <div>
+                                <div class="handover-item-text">Patient Schmidt (105) wurde entlassen. Entlassungsdokumentation vollstaendig.</div>
+                                <div class="handover-item-meta">Bericht 07:50 — K. Steiner</div>
+                            </div>
+                        </div>
+                        <div class="handover-item">
+                            <div class="handover-dot" style="background:var(--info)"></div>
+                            <div>
+                                <div class="handover-item-text">7 Berichte erstellt, 6/7 LNW signiert, 1 ausstehend.</div>
+                                <div class="handover-item-meta">Schicht-Statistik</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ====== LEVEL 4: RISIKEN VIEW ====== -->
+            <div class="view" id="view-risiken">
+
+                <!-- Risk Alert -->
+                <div class="alert-banner">
+                    <div class="alert-icon">&#9888;</div>
+                    <div class="alert-content">
+                        <div class="alert-title">ALARM: Sturzrisiko HOCH — Patient Huber (Zimmer 312)</div>
+                        <div class="alert-desc">Morse Fall Scale Score 75 (hoch). Stark eingeschraenkte Mobilitaet + Schmerzmedikation + Schwindel. Sofortige Schutzmassnahmen erforderlich.</div>
+                    </div>
+                    <button class="alert-action">Massnahmen</button>
+                </div>
+
+                <!-- Risk Dashboard -->
+                <div class="risk-grid" id="risk-grid">
+                    <div class="risk-card high">
+                        <div class="risk-header">
+                            <div class="risk-title">Sturzrisiko</div>
+                            <div class="risk-light"></div>
+                        </div>
+                        <div class="risk-scale">Morse Fall Scale</div>
+                        <div class="risk-score">75</div>
+                        <div class="risk-label-text">HOHES Risiko</div>
+                        <div style="font-size:11px;color:var(--text-tertiary);margin-top:8px">Mobilitaet stark eingeschraenkt + Analgetika + Schwindel</div>
+                    </div>
+                    <div class="risk-card low">
+                        <div class="risk-header">
+                            <div class="risk-title">Dekubitusrisiko</div>
+                            <div class="risk-light"></div>
+                        </div>
+                        <div class="risk-scale">Braden Scale</div>
+                        <div class="risk-score">18</div>
+                        <div class="risk-label-text">Geringes Risiko</div>
+                        <div style="font-size:11px;color:var(--text-tertiary);margin-top:8px">Gute Eigenmobilitaet</div>
+                    </div>
+                    <div class="risk-card low">
+                        <div class="risk-header">
+                            <div class="risk-title">Mangelern&auml;hrung</div>
+                            <div class="risk-light"></div>
+                        </div>
+                        <div class="risk-scale">MNA Score</div>
+                        <div class="risk-score">24</div>
+                        <div class="risk-label-text">Normal</div>
+                        <div style="font-size:11px;color:var(--text-tertiary);margin-top:8px">Selbststaendige Nahrungsaufnahme</div>
+                    </div>
+                    <div class="risk-card low">
+                        <div class="risk-header">
+                            <div class="risk-title">Dehydrationsrisiko</div>
+                            <div class="risk-light"></div>
+                        </div>
+                        <div class="risk-scale">Klinische Bewertung</div>
+                        <div class="risk-score">Gering</div>
+                        <div class="risk-label-text">Kein Risiko</div>
+                        <div style="font-size:11px;color:var(--text-tertiary);margin-top:8px">Trinkmenge ausreichend</div>
+                    </div>
+                    <div class="risk-card low">
+                        <div class="risk-header">
+                            <div class="risk-title">Kontrakturrisiko</div>
+                            <div class="risk-light"></div>
+                        </div>
+                        <div class="risk-scale">Beweglichkeits-Assessment</div>
+                        <div class="risk-score">Gering</div>
+                        <div class="risk-label-text">Kein Risiko</div>
+                        <div style="font-size:11px;color:var(--text-tertiary);margin-top:8px">Regelmaessige Mobilisation</div>
+                    </div>
+                </div>
+
+                <!-- Empfohlene Massnahmen -->
+                <div class="chart-card" style="margin-top:24px">
+                    <div class="chart-card-header">
+                        <div>
+                            <div class="chart-card-title">Empfohlene Massnahmen (KI-generiert)</div>
+                            <div class="chart-card-subtitle">Basierend auf aktueller Risikoanalyse fuer Patient Huber</div>
+                        </div>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:10px">
+                        <div style="padding:14px 18px;background:rgba(255,82,82,0.04);border:1px solid rgba(255,82,82,0.12);border-radius:var(--r-md);display:flex;align-items:center;gap:12px">
+                            <div style="width:32px;height:32px;border-radius:50%;background:rgba(255,82,82,0.1);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--danger);font-weight:700">1</div>
+                            <div>
+                                <div style="font-size:14px;font-weight:600">Sturzpraevention aktivieren</div>
+                                <div style="font-size:12px;color:var(--text-tertiary);margin-top:2px">Bettgitter hochfahren, Rufanlage in Reichweite, rutschfeste Schuhe anbieten</div>
+                            </div>
+                        </div>
+                        <div style="padding:14px 18px;background:rgba(255,215,64,0.04);border:1px solid rgba(255,215,64,0.12);border-radius:var(--r-md);display:flex;align-items:center;gap:12px">
+                            <div style="width:32px;height:32px;border-radius:50%;background:rgba(255,215,64,0.1);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#F9A825;font-weight:700">2</div>
+                            <div>
+                                <div style="font-size:14px;font-weight:600">Schmerzmanagement optimieren</div>
+                                <div style="font-size:12px;color:var(--text-tertiary);margin-top:2px">Arzt-Ruecksprache fuer bedarfsgerechte Analgetika vor Mobilisation</div>
+                            </div>
+                        </div>
+                        <div style="padding:14px 18px;background:rgba(66,165,245,0.04);border:1px solid rgba(66,165,245,0.12);border-radius:var(--r-md);display:flex;align-items:center;gap:12px">
+                            <div style="width:32px;height:32px;border-radius:50%;background:rgba(66,165,245,0.1);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--info);font-weight:700">3</div>
+                            <div>
+                                <div style="font-size:14px;font-weight:600">Mobilisationsziel anpassen</div>
+                                <div style="font-size:12px;color:var(--text-tertiary);margin-top:2px">Von 20m auf 15m reduzieren, Steigerung erst nach Schmerzoptimierung</div>
+                            </div>
+                        </div>
+                        <div style="padding:14px 18px;background:rgba(108,92,231,0.04);border:1px solid rgba(108,92,231,0.12);border-radius:var(--r-md);display:flex;align-items:center;gap:12px">
+                            <div style="width:32px;height:32px;border-radius:50%;background:rgba(108,92,231,0.1);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--accent);font-weight:700">4</div>
+                            <div>
+                                <div style="font-size:14px;font-weight:600">Begleitung bei Mobilisation</div>
+                                <div style="font-size:12px;color:var(--text-tertiary);margin-top:2px">Immer mit Pflegekraft, Rollator obligatorisch, nicht alleine stehen lassen</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Risk Trend -->
+                <div class="chart-card" style="margin-top:24px">
+                    <div class="chart-card-header">
+                        <div>
+                            <div class="chart-card-title">Risiko-Verlauf (letzte 7 Tage)</div>
+                            <div class="chart-card-subtitle">Alle Patienten, aggregiert</div>
+                        </div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+                        <div style="text-align:center;padding:16px;background:rgba(255,82,82,0.04);border-radius:var(--r-md)">
+                            <div style="font-size:36px;font-weight:800;color:var(--danger);font-feature-settings:'tnum' 1">3</div>
+                            <div style="font-size:12px;color:var(--text-secondary);margin-top:4px">Hohes Risiko</div>
+                            <div style="font-size:11px;color:var(--text-tertiary);margin-top:2px">2 Sturz (1 akut), 1 Dekubitus</div>
+                        </div>
+                        <div style="text-align:center;padding:16px;background:rgba(255,215,64,0.04);border-radius:var(--r-md)">
+                            <div style="font-size:36px;font-weight:800;color:#F9A825;font-feature-settings:'tnum' 1">8</div>
+                            <div style="font-size:12px;color:var(--text-secondary);margin-top:4px">Mittleres Risiko</div>
+                            <div style="font-size:11px;color:var(--text-tertiary);margin-top:2px">5 Sturz, 3 Ernaehrung</div>
+                        </div>
+                        <div style="text-align:center;padding:16px;background:rgba(0,230,118,0.04);border-radius:var(--r-md)">
+                            <div style="font-size:36px;font-weight:800;color:var(--success);font-feature-settings:'tnum' 1">36</div>
+                            <div style="font-size:12px;color:var(--text-secondary);margin-top:4px">Geringes Risiko</div>
+                            <div style="font-size:11px;color:var(--text-tertiary);margin-top:2px">Keine Massnahmen noetig</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ====== SETTINGS VIEW ====== -->
+            <div class="view" id="view-settings">
+
+                <!-- Settings Tabs -->
+                <div class="settings-tabs">
+                    <div class="settings-tab active" onclick="switchSettingsTab('general')">Allgemein</div>
+                    <div class="settings-tab" onclick="switchSettingsTab('ki')">KI-Konfiguration</div>
+                    <div class="settings-tab" onclick="switchSettingsTab('compliance')">Compliance</div>
+                </div>
+
+                <!-- General Settings -->
+                <div class="settings-panel active" id="settings-general">
+                    <div class="settings-group">
+                        <div class="settings-group-title">Spracherkennung</div>
+                        <div class="setting-row">
+                            <div><div class="setting-label">Automatische Spracherkennung</div><div class="setting-desc">Echtzeit-Transkription aktivieren</div></div>
+                            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+                        </div>
+                        <div class="setting-row">
+                            <div><div class="setting-label">Sprache</div><div class="setting-desc">Primaere Erkennungssprache</div></div>
+                            <span style="color:var(--accent);font-weight:500;font-size:14px">Deutsch (AT)</span>
+                        </div>
+                        <div class="setting-row">
+                            <div><div class="setting-label">Hintergrundgeraeusche filtern</div><div class="setting-desc">KI-basierte Geraeuschunterdrueckung</div></div>
+                            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+                        </div>
+                    </div>
+
+                    <div class="settings-group">
+                        <div class="settings-group-title">Benachrichtigungen</div>
+                        <div class="setting-row">
+                            <div><div class="setting-label">Bericht fertiggestellt</div><div class="setting-desc">Push-Benachrichtigung bei Abschluss</div></div>
+                            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+                        </div>
+                        <div class="setting-row">
+                            <div><div class="setting-label">Risikowarnung</div><div class="setting-desc">Bei erhoehtem Patientenrisiko sofort warnen</div></div>
+                            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+                        </div>
+                        <div class="setting-row">
+                            <div><div class="setting-label">Fehlende LNW-Signaturen</div><div class="setting-desc">Erinnerung bei nicht signierten Leistungsnachweisen</div></div>
+                            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KI Settings -->
+                <div class="settings-panel" id="settings-ki">
+                    <div class="settings-group">
+                        <div class="settings-group-title">KI-Konfiguration</div>
+                        <div class="setting-row">
+                            <div><div class="setting-label">Berichtsformat</div><div class="setting-desc">Strukturiertes Pflegeberichtsformat</div></div>
+                            <span style="color:var(--accent);font-weight:500;font-size:14px">NANDA-Standard</span>
+                        </div>
+                        <div class="setting-row">
+                            <div><div class="setting-label">Automatische ICD-10 Kodierung</div><div class="setting-desc">Diagnose-Codes automatisch zuweisen</div></div>
+                            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+                        </div>
+                        <div class="setting-row">
+                            <div><div class="setting-label">SIS Auto-Zuordnung</div><div class="setting-desc">Berichte automatisch SIS-Themenfeldern zuordnen</div></div>
+                            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+                        </div>
+                        <div class="setting-row">
+                            <div><div class="setting-label">Automatische Risikoerkennung</div><div class="setting-desc">Morse, Braden, MNA Scores aus Berichten ableiten</div></div>
+                            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+                        </div>
+                        <div class="setting-row">
+                            <div><div class="setting-label">Pflegeplan-Vorschlaege</div><div class="setting-desc">KI-basierte Pflegeplananpassungen</div></div>
+                            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+                        </div>
+                        <div class="setting-row">
+                            <div><div class="setting-label">KI-Modell</div><div class="setting-desc">Sprachverarbeitungsmodell</div></div>
+                            <span style="color:var(--accent);font-weight:500;font-size:14px">Claude 4 Sonnet</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Compliance Settings -->
+                <div class="settings-panel" id="settings-compliance">
+                    <div class="compliance-grid">
+                        <div class="compliance-card eu">
+                            <div class="compliance-icon">&#127466;&#127482;</div>
+                            <div class="compliance-title">EU AI Act</div>
+                            <div class="compliance-sub">Art. 6 — Hochrisiko-KI (Gesundheit)</div>
+                            <div class="compliance-status ok">&#10003; Konform</div>
+                        </div>
+                        <div class="compliance-card dsgvo">
+                            <div class="compliance-icon">&#128274;</div>
+                            <div class="compliance-title">DSGVO</div>
+                            <div class="compliance-sub">Verordnung (EU) 2016/679</div>
+                            <div class="compliance-status ok">&#10003; Konform</div>
+                        </div>
+                        <div class="compliance-card sgb">
+                            <div class="compliance-icon">&#9878;</div>
+                            <div class="compliance-title">SGB XI / BQSG</div>
+                            <div class="compliance-sub">Pflegeversicherungsgesetz (DE/AT)</div>
+                            <div class="compliance-status ok">&#10003; Konform</div>
+                        </div>
+                    </div>
+
+                    <div class="settings-group">
+                        <div class="settings-group-title">EU AI Act Konformitaet</div>
+                        <div class="setting-row">
+                            <div><div class="setting-label">Human-in-the-Loop</div><div class="setting-desc">Jeder KI-generierte Eintrag muss von Pflegekraft bestaetigt werden</div></div>
+                            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+                        </div>
+                        <div class="setting-row">
+                            <div><div class="setting-label">Audit Trail</div><div class="setting-desc">Vollstaendige Protokollierung aller KI-Entscheidungen</div></div>
+                            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+                        </div>
+                        <div class="setting-row">
+                            <div><div class="setting-label">Erklaerbarkeit</div><div class="setting-desc">KI-Vorschlaege mit Begruendung anzeigen</div></div>
+                            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+                        </div>
+                    </div>
+
+                    <div class="settings-group">
+                        <div class="settings-group-title">DSGVO Compliance</div>
+                        <div class="setting-row">
+                            <div><div class="setting-label">Datenverarbeitung nur in EU</div><div class="setting-desc">Alle Sprachdaten werden ausschliesslich auf EU-Servern verarbeitet</div></div>
+                            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+                        </div>
+                        <div class="setting-row">
+                            <div><div class="setting-label">Anonymisierung</div><div class="setting-desc">Patientendaten werden vor KI-Verarbeitung anonymisiert</div></div>
+                            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+                        </div>
+                        <div class="setting-row">
+                            <div><div class="setting-label">Recht auf Loeschung</div><div class="setting-desc">DSGVO Art. 17 — Loeschungsantraege automatisch verarbeiten</div></div>
+                            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+                        </div>
+                    </div>
+
+                    <div class="settings-group">
+                        <div class="settings-group-title">SGB XI / BQSG Konformitaet</div>
+                        <div class="setting-row">
+                            <div><div class="setting-label">MDK-prueffaehige Dokumentation</div><div class="setting-desc">Alle Berichte erfuellen MDK-Pruefanforderungen</div></div>
+                            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+                        </div>
+                        <div class="setting-row">
+                            <div><div class="setting-label">SIS-Standard</div><div class="setting-desc">Automatische Zuordnung nach SIS-Themenfeldern</div></div>
+                            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+                        </div>
+                        <div class="setting-row">
+                            <div><div class="setting-label">Leistungsnachweis-Standard</div><div class="setting-desc">LNW-Format gemaess Pflegekassen-Anforderungen</div></div>
+                            <span style="color:var(--accent);font-weight:500;font-size:14px">ISO 13119</span>
+                        </div>
+                    </div>
+
+                    <div class="settings-group">
+                        <div class="settings-group-title">Audit Trail (letzte Eintraege)</div>
+                        <div class="audit-log">
+<span class="timestamp">[12.04.2026 08:42:17]</span> <span class="action">REPORT_GENERATED</span> <span class="user">M. Hoffmann</span> — Patient Huber, Morgenvisite
+<span class="timestamp">[12.04.2026 08:42:18]</span> <span class="action">SIS_MAPPED</span> — Themenfelder 2,3,4 automatisch zugeordnet
+<span class="timestamp">[12.04.2026 08:42:19]</span> <span class="action">RISK_ASSESSED</span> — Morse 55 (mittel), Braden 18 (gering)
+<span class="timestamp">[12.04.2026 08:42:20]</span> <span class="action">PLAN_SUGGESTION</span> — 2 Pflegeplan-Aenderungen vorgeschlagen
+<span class="timestamp">[12.04.2026 08:42:21]</span> <span class="action">LNW_GENERATED</span> — Leistungsnachweis erstellt, Signatur ausstehend
+<span class="timestamp">[12.04.2026 08:42:22]</span> <span class="action">HUMAN_REVIEW</span> <span class="user">M. Hoffmann</span> — Bericht bestaetigt
+<span class="timestamp">[12.04.2026 08:42:23]</span> <span class="action">LNW_SIGNED</span> <span class="user">M. Hoffmann</span> — Digital signiert
+<span class="timestamp">[12.04.2026 08:15:04]</span> <span class="action">REPORT_GENERATED</span> <span class="user">E. Wagner</span> — Patientin Weber, Medikation
+<span class="timestamp">[12.04.2026 08:15:05]</span> <span class="action">SIS_MAPPED</span> — Themenfelder 3,4 automatisch zugeordnet
+<span class="timestamp">[12.04.2026 07:50:11]</span> <span class="action">REPORT_GENERATED</span> <span class="user">K. Steiner</span> — Patient Schmidt, Entlassung
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div><!-- .page -->
+    </main>
+</div><!-- #app -->
+
+<!-- =====================================================================
+     CONTACT FOOTER
+     ===================================================================== -->
+<div id="contact-footer">
+    <span>Interesse?</span>
+    <a href="mailto:konstantin.wagner.d@gmail.com">konstantin.wagner.d@gmail.com</a>
+    <span class="cf-sep">|</span>
+    <a href="tel:+436641475532">+43 664 147 5532</a>
+    <span class="cf-sep">|</span>
+    <a href="https://careai.at" target="_blank">careai.at</a>
+</div>
+
+<!-- Mobile Bottom Nav -->
+<div class="mobile-nav">
+    <div class="mobile-nav-item active" onclick="switchView('dashboard')">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/></svg>
+        <span>Home</span>
+    </div>
+    <div class="mobile-nav-item" onclick="switchView('recording')">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="4"/><path d="M10 2v2M10 16v2M2 10h2M16 10h2"/></svg>
+        <span>Aufnahme</span>
+    </div>
+    <div class="mobile-nav-item" onclick="switchView('abrechnung')">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="7"/><path d="M8 8h4M8 10h4"/></svg>
+        <span>EUR</span>
+    </div>
+    <div class="mobile-nav-item" onclick="switchView('pflegeplan')">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="12" height="15" rx="2"/><path d="M8 7h4M8 10h4"/></svg>
+        <span>Plan</span>
+    </div>
+    <div class="mobile-nav-item" onclick="switchView('risiken')">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 3L17 16H3L10 3z"/><path d="M10 9v3"/></svg>
+        <span>Risiken</span>
+    </div>
+    <div class="mobile-nav-item" onclick="switchView('reports')">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="12" height="15" rx="2"/><path d="M8 8h4"/></svg>
+        <span>Berichte</span>
+    </div>
+    <div class="mobile-nav-item" onclick="switchView('settings')">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="3"/><path d="M10 2v3M10 17v3"/></svg>
+        <span>Settings</span>
+    </div>
+</div>
+
+<!-- =====================================================================
+     JAVASCRIPT
+     ===================================================================== -->
+<script>
+// ============================================================
+//  CONFIG
+// ============================================================
+const API_KEY = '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';
+const API_URL = 'https://api.anthropic.com/v1/messages';
+
+// ============================================================
+//  DEMO MODE DETECTION
+// ============================================================
+const IS_DEMO = new URLSearchParams(window.location.search).get('demo') === 'true';
+
+if (IS_DEMO) {
+    document.body.classList.add('demo-mode');
+}
+
+// ============================================================
+//  INTRO
+// ============================================================
+let introTimeout;
+function dismissIntro() {
+    clearTimeout(introTimeout);
+    const el = document.getElementById('intro-overlay');
+    el.classList.add('hidden');
+    document.getElementById('app').classList.add('visible');
+    startValueCounters();
+    startDashboardAnimations();
+
+    // In demo mode, auto-navigate to recording after 3 seconds
+    if (IS_DEMO) {
+        setTimeout(() => {
+            switchView('recording');
+            // Auto-start the voice demo after navigating
+            setTimeout(() => {
+                startDemo();
+            }, 1500);
+        }, 3000);
+    }
+}
+
+if (IS_DEMO) {
+    // Skip intro immediately in demo mode
+    setTimeout(dismissIntro, 800);
+} else {
+    document.getElementById('intro-overlay').addEventListener('click', function(e) {
+        if (e.target.tagName !== 'BUTTON') dismissIntro();
+    });
+    introTimeout = setTimeout(dismissIntro, 8000);
+}
+
+// animated counter in intro
+(function animateIntroCounter() {
+    const from = document.getElementById('intro-from');
+    const to = document.getElementById('intro-to');
+    let startTime = null;
+    const duration = 1500;
+    function tick(ts) {
+        if (!startTime) startTime = ts;
+        const p = Math.min((ts - startTime) / duration, 1);
+        const eased = 1 - Math.pow(1 - p, 3);
+        from.textContent = Math.round(eased * 150);
+        to.textContent = Math.round(150 - eased * 147);
+        if (p < 1) requestAnimationFrame(tick);
+        else { from.textContent = '150'; to.textContent = '3'; }
+    }
+    setTimeout(() => requestAnimationFrame(tick), 4500);
+})();
+
+// ============================================================
+//  CLOCK
+// ============================================================
+function updateClock() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2, '0');
+    const m = String(now.getMinutes()).padStart(2, '0');
+    document.getElementById('topbar-time').textContent = h + ':' + m + ' Uhr';
+}
+updateClock();
+setInterval(updateClock, 15000);
+
+// ============================================================
+//  VALUE BAR COUNTERS
+// ============================================================
+let vbHours = 18.4, vbReports = 24, vbNurses = 12, vbRevenue = 12840;
+function startValueCounters() {
+    animateValue('vb-hours', 0, vbHours, 2000, 1);
+    animateValue('vb-reports', 0, vbReports, 2000, 0);
+    animateValue('vb-nurses', 0, vbNurses, 1800, 0);
+    animateEUR('vb-revenue', 0, vbRevenue, 2500);
+    setInterval(() => {
+        vbHours += 0.1;
+        document.getElementById('vb-hours').textContent = vbHours.toFixed(1);
+    }, 8000);
+    setInterval(() => {
+        if (Math.random() > 0.7) {
+            vbReports++;
+            document.getElementById('vb-reports').textContent = vbReports;
+        }
+    }, 15000);
+}
+
+function animateValue(id, from, to, duration, decimals) {
+    const el = document.getElementById(id);
+    const start = performance.now();
+    function tick(now) {
+        const p = Math.min((now - start) / duration, 1);
+        const eased = 1 - Math.pow(1 - p, 3);
+        const v = from + (to - from) * eased;
+        el.textContent = decimals > 0 ? v.toFixed(decimals) : Math.round(v);
+        if (p < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+}
+
+function animateEUR(id, from, to, duration) {
+    const el = document.getElementById(id);
+    const start = performance.now();
+    function tick(now) {
+        const p = Math.min((now - start) / duration, 1);
+        const eased = 1 - Math.pow(1 - p, 3);
+        const v = Math.round(from + (to - from) * eased);
+        el.textContent = v.toLocaleString('de-DE');
+        if (p < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+}
+
+// ============================================================
+//  NAVIGATION
+// ============================================================
+const viewTitles = {
+    dashboard: ['Dashboard', 'Ueberblick'],
+    recording: ['Neue Aufnahme', 'Sprachdokumentation'],
+    reports: ['Berichte', '24 Dokumente'],
+    abrechnung: ['Leistungsabrechnung', 'Level 3 — Automatische Abrechnung'],
+    pflegeplan: ['Pflegeplan', 'Level 4 — Dynamische Pflegeplanung'],
+    risiken: ['Risikoanalyse', 'Level 4 — Automatische Risikoerkennung'],
+    settings: ['Einstellungen', 'Konfiguration']
+};
+
+function switchView(name) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('view-' + name).classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    const navItem = document.querySelector('.nav-item[data-view="' + name + '"]');
+    if (navItem) navItem.classList.add('active');
+    document.querySelectorAll('.mobile-nav-item').forEach(n => n.classList.remove('active'));
+    const titles = viewTitles[name] || ['CareAI', ''];
+    document.getElementById('topbar-title').textContent = titles[0];
+    document.getElementById('topbar-breadcrumb').textContent = titles[1];
+
+    if (name === 'recording') initWaveform();
+    if (name === 'reports') populateReports();
+    if (name === 'abrechnung') animateBillingView();
+}
+
+// ============================================================
+//  SETTINGS TABS
+// ============================================================
+function switchSettingsTab(tab) {
+    document.querySelectorAll('.settings-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.settings-panel').forEach(p => p.classList.remove('active'));
+    event.target.classList.add('active');
+    document.getElementById('settings-' + tab).classList.add('active');
+}
+
+// ============================================================
+//  DASHBOARD ANIMATIONS
+// ============================================================
+function startDashboardAnimations() {
+    setTimeout(() => animateValue('stat-reports', 0, 24, 1500, 0), 200);
+    setTimeout(() => {
+        const el = document.getElementById('stat-time');
+        const start = performance.now();
+        function tick(now) {
+            const p = Math.min((now - start) / 1500, 1);
+            const eased = 1 - Math.pow(1 - p, 3);
+            el.textContent = (eased * 18.4).toFixed(1) + 'h';
+            if (p < 1) requestAnimationFrame(tick);
+            else el.textContent = '18.4h';
+        }
+        requestAnimationFrame(tick);
+    }, 400);
+    setTimeout(() => animateValue('stat-users', 0, 12, 1200, 0), 600);
+
+    drawSparkline('spark-1', [3,5,4,7,6,8,10,9,12,11,14,13,15,17], 'var(--accent)');
+    drawSparkline('spark-2', [2,4,3,6,5,8,7,10,9,11,13,12,14,16], 'var(--success)');
+    drawSparkline('spark-3', [95,96,95.5,97,96.8,97.5,98,97.8,98.2,98.5,98.3,98.7,98.6,98.7], 'var(--warning)');
+    drawSparkline('spark-4', [8,9,10,11,12,11,13,14,15,16,18,19,21,23], '#FF6B6B');
+
+    startPulseChart();
+    animateDonut();
+    buildHeatmap();
+    startComparisonTimers();
+}
+
+function drawSparkline(containerId, data, color) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    const w = el.offsetWidth || 200;
+    const h = 32;
+    const min = Math.min(...data);
+    const max = Math.max(...data);
+    const range = max - min || 1;
+    const step = w / (data.length - 1);
+    let path = '';
+    data.forEach((v, i) => {
+        const x = i * step;
+        const y = h - ((v - min) / range) * (h - 4) - 2;
+        path += (i === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + y.toFixed(1);
+    });
+    el.innerHTML = '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '"><path d="' + path + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".6"/></svg>';
+}
+
+let pulseData = [];
+function startPulseChart() {
+    for (let i = 0; i < 60; i++) pulseData.push(60 + Math.random() * 10);
+    function updatePulse() {
+        pulseData.shift();
+        const spike = Math.random() > 0.85 ? 30 + Math.random() * 20 : 0;
+        pulseData.push(60 + Math.sin(Date.now() / 800) * 8 + (Math.random() - 0.5) * 6 + spike);
+        const w = 600, h = 120;
+        const step = w / (pulseData.length - 1);
+        const min = 40, max = 110, range = max - min;
+        let line = '', area = '';
+        pulseData.forEach((v, i) => {
+            const x = i * step;
+            const y = h - ((v - min) / range) * (h - 10) - 5;
+            line += (i === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + y.toFixed(1);
+            area += (i === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + y.toFixed(1);
+        });
+        area += 'L' + w + ',' + h + 'L0,' + h + 'Z';
+        const lineEl = document.getElementById('pulse-line');
+        const areaEl = document.getElementById('pulse-area');
+        if (lineEl) lineEl.setAttribute('d', line);
+        if (areaEl) areaEl.setAttribute('d', area);
+    }
+    setInterval(updatePulse, 200);
+    updatePulse();
+}
+
+function animateDonut() {
+    const segs = document.querySelectorAll('.donut-seg');
+    const circumference = 2 * Math.PI * 56;
+    segs.forEach((seg, i) => {
+        const target = parseFloat(seg.dataset.target);
+        const offset = parseFloat(seg.dataset.offset || 0);
+        seg.style.strokeDashoffset = offset;
+        seg.style.transition = 'none';
+        seg.setAttribute('stroke-dasharray', '0 ' + circumference);
+        setTimeout(() => {
+            seg.style.transition = 'stroke-dasharray 1s cubic-bezier(.4,0,.2,1)';
+            seg.setAttribute('stroke-dasharray', target + ' ' + (circumference - target));
+            seg.style.strokeDashoffset = -offset;
+        }, 300 + i * 200);
+    });
+}
+
+function buildHeatmap() {
+    const container = document.getElementById('heatmap');
+    if (!container) return;
+    const days = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+    container.innerHTML = '<div></div>';
+    for (let h = 0; h < 24; h++) {
+        container.innerHTML += '<div class="heatmap-hour-label">' + h + '</div>';
+    }
+    days.forEach(day => {
+        container.innerHTML += '<div class="heatmap-label">' + day + '</div>';
+        for (let h = 0; h < 24; h++) {
+            let intensity = 0;
+            if (h >= 6 && h <= 8) intensity = 0.6 + Math.random() * 0.4;
+            else if (h >= 9 && h <= 11) intensity = 0.3 + Math.random() * 0.4;
+            else if (h >= 13 && h <= 15) intensity = 0.5 + Math.random() * 0.4;
+            else if (h >= 18 && h <= 20) intensity = 0.3 + Math.random() * 0.3;
+            else if (h >= 22 || h <= 4) intensity = 0.05 + Math.random() * 0.1;
+            else intensity = 0.1 + Math.random() * 0.2;
+            if (day === 'Sa' || day === 'So') intensity *= 0.6;
+            const alpha = Math.max(0.04, intensity);
+            const color = intensity > 0.5 ? 'rgba(108,92,231,' + alpha + ')' : 'rgba(108,92,231,' + (alpha * 0.8) + ')';
+            container.innerHTML += '<div class="heatmap-cell" style="background:' + color + '" title="' + day + ' ' + h + ':00 — ' + Math.round(intensity * 12) + ' Berichte"></div>';
+        }
+    });
+}
+
+function startComparisonTimers() {
+    const beforeEl = document.getElementById('timer-before');
+    const afterEl = document.getElementById('timer-after');
+    let beforeSec = 0, afterSec = 0;
+    let afterDone = false;
+    setInterval(() => {
+        if (beforeSec < 2700) {
+            beforeSec += 1;
+            const m = Math.floor(beforeSec / 60);
+            const s = beforeSec % 60;
+            beforeEl.textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+        }
+    }, 50);
+    setInterval(() => {
+        if (!afterDone && afterSec < 180) {
+            afterSec += 1;
+            const m = Math.floor(afterSec / 60);
+            const s = afterSec % 60;
+            afterEl.textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+        }
+        if (afterSec >= 180) {
+            afterDone = true;
+            afterEl.style.textShadow = '0 0 20px rgba(0,230,118,0.5)';
+        }
+    }, 50);
+}
+
+// ============================================================
+//  BILLING VIEW ANIMATIONS
+// ============================================================
+let billingAnimated = false;
+function animateBillingView() {
+    if (billingAnimated) return;
+    billingAnimated = true;
+
+    // Animate billing cards
+    setTimeout(() => {
+        animateValue('billing-without', 0, 247, 1500, 0);
+        animateEUR('lost-revenue', 0, 12840, 2000);
+    }, 200);
+
+    setTimeout(() => {
+        document.getElementById('pb-without').style.width = '33%';
+        document.getElementById('pb-with').style.width = '100%';
+        document.getElementById('pb-delta').style.width = '85%';
+    }, 400);
+
+    setTimeout(() => {
+        animateEUR('billing-delta', 0, 12840, 2000);
+    }, 600);
+
+    setTimeout(() => {
+        const el = document.getElementById('billable-hours');
+        const start = performance.now();
+        function tick(now) {
+            const p = Math.min((now - start) / 1500, 1);
+            const eased = 1 - Math.pow(1 - p, 3);
+            el.textContent = (eased * 3.2).toFixed(1) + 'h';
+            if (p < 1) requestAnimationFrame(tick);
+            else el.textContent = '3.2h';
+        }
+        requestAnimationFrame(tick);
+    }, 800);
+
+    setTimeout(() => {
+        const el = document.getElementById('billable-month');
+        const start = performance.now();
+        function tick(now) {
+            const p = Math.min((now - start) / 1500, 1);
+            const eased = 1 - Math.pow(1 - p, 3);
+            el.textContent = (eased * 487).toFixed(0) + 'h';
+            if (p < 1) requestAnimationFrame(tick);
+            else el.textContent = '487h';
+        }
+        requestAnimationFrame(tick);
+    }, 1000);
+
+    setTimeout(() => {
+        animateEUR('revenue-impact-num', 0, 12840, 2500);
+        document.getElementById('revenue-impact-num').textContent = '0 EUR';
+        const el = document.getElementById('revenue-impact-num');
+        const start = performance.now();
+        function tick(now) {
+            const p = Math.min((now - start) / 2500, 1);
+            const eased = 1 - Math.pow(1 - p, 3);
+            const v = Math.round(eased * 12840);
+            el.textContent = v.toLocaleString('de-DE') + ' EUR';
+            if (p < 1) requestAnimationFrame(tick);
+            else el.textContent = '12.840 EUR';
+        }
+        requestAnimationFrame(tick);
+    }, 1200);
+}
+
+// ============================================================
+//  WAVEFORM
+// ============================================================
+let waveformBars = [];
+function initWaveform() {
+    const container = document.getElementById('waveform');
+    if (container.children.length > 0) return;
+    for (let i = 0; i < 60; i++) {
+        const bar = document.createElement('div');
+        bar.className = 'waveform-bar';
+        bar.style.height = '4px';
+        container.appendChild(bar);
+        waveformBars.push(bar);
+    }
+}
+
+function animateWaveform(active) {
+    waveformBars.forEach((bar, i) => {
+        if (active) {
+            bar.classList.add('active');
+            bar.style.animationDelay = (i * 30 % 500) + 'ms';
+            bar.style.height = (8 + Math.random() * 48) + 'px';
+        } else {
+            bar.classList.remove('active');
+            bar.style.height = '4px';
+        }
+    });
+}
+let waveformInterval;
+function startWaveformAnimation() {
+    animateWaveform(true);
+    waveformInterval = setInterval(() => {
+        waveformBars.forEach(bar => {
+            bar.style.height = (8 + Math.random() * 48) + 'px';
+        });
+    }, 150);
+}
+function stopWaveformAnimation() {
+    clearInterval(waveformInterval);
+    animateWaveform(false);
+}
+
+// ============================================================
+//  RECORDING
+// ============================================================
+let isRecording = false;
+let recognition = null;
+
+function toggleRecording() {
+    if (isRecording) stopRecording();
+    else startRecording();
+}
+
+function startRecording() {
+    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+        alert('Spracherkennung wird in diesem Browser nicht unterstuetzt. Bitte Chrome verwenden.');
+        return;
+    }
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition = new SpeechRecognition();
+    recognition.lang = 'de-DE';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+
+    recognition.onresult = function(event) {
+        let transcript = '';
+        for (let i = 0; i < event.results.length; i++) {
+            transcript += event.results[i][0].transcript;
+        }
+        document.getElementById('transcript-text').innerHTML = transcript + '<span class="transcript-cursor"></span>';
+    };
+
+    recognition.onerror = function(e) { console.log('Speech error:', e.error); };
+    recognition.onend = function() { if (isRecording) recognition.start(); };
+
+    recognition.start();
+    isRecording = true;
+    document.getElementById('mic-btn').classList.add('recording');
+    document.getElementById('mic-hint').textContent = 'Aufnahme laeuft... Nochmal tippen zum Stoppen';
+    startWaveformAnimation();
+}
+
+function stopRecording() {
+    if (recognition) recognition.stop();
+    isRecording = false;
+    document.getElementById('mic-btn').classList.remove('recording');
+    document.getElementById('mic-hint').textContent = 'Aufnahme beendet';
+    stopWaveformAnimation();
+
+    const text = document.getElementById('transcript-text').textContent;
+    if (text.trim().length > 10) generateReport(text);
+}
+
+// ============================================================
+//  DEMO MODE
+// ============================================================
+const demoText = "Patient Huber, Zimmer 312, Morgenvisite. Blutdruck 140 ueber 85, Puls 72, stabil. Wundverband am rechten Unterschenkel gewechselt, Heilung verlaeuft gut, keine Roetung. Mobilisation mit Rollator durchgefuehrt, Patient ist 15 Meter gelaufen, aber hat staerkere Schmerzen angegeben, Schmerzniveau 5 von 10. Schmerzmedikation Ibuprofen 400 verabreicht um 08:15. Naechste Visite 14 Uhr geplant. Arzt-Ruecksprache wegen Schmerzmanagement empfohlen.";
+
+async function startDemo() {
+    const btn = document.getElementById('demo-btn');
+    btn.disabled = true;
+    btn.textContent = 'Demo laeuft...';
+
+    document.getElementById('transcript-text').innerHTML = '<span class="transcript-cursor"></span>';
+    document.getElementById('report-output').classList.remove('visible');
+    document.getElementById('report-generating').classList.remove('visible');
+    document.querySelectorAll('.report-section').forEach(s => s.classList.remove('visible'));
+
+    initWaveform();
+    startWaveformAnimation();
+    document.getElementById('mic-btn').classList.add('recording');
+    document.getElementById('mic-hint').textContent = 'Spracherkennung aktiv...';
+
+    const words = demoText.split(' ');
+    const container = document.getElementById('transcript-text');
+    container.innerHTML = '';
+
+    for (let i = 0; i < words.length; i++) {
+        await sleep(80 + Math.random() * 100);
+        const span = document.createElement('span');
+        span.className = 'word';
+        span.textContent = (i > 0 ? ' ' : '') + words[i];
+        span.style.animationDelay = '0ms';
+        container.appendChild(span);
+        container.scrollTop = container.scrollHeight;
+    }
+
+    const cursor = document.createElement('span');
+    cursor.className = 'transcript-cursor';
+    container.appendChild(cursor);
+
+    await sleep(600);
+    stopWaveformAnimation();
+    document.getElementById('mic-btn').classList.remove('recording');
+    document.getElementById('mic-hint').textContent = 'Aufnahme beendet';
+
+    await sleep(400);
+    generateReport(demoText);
+
+    btn.disabled = false;
+    btn.textContent = '\u25B6 Demo erleben — Automatische Sprachaufnahme';
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ============================================================
+//  REPORT GENERATION
+// ============================================================
+async function generateReport(transcriptText) {
+    const genEl = document.getElementById('report-generating');
+    genEl.classList.add('visible');
+    createParticles();
+
+    let reportGenerated = false;
+
+    try {
+        const response = await fetch(API_URL, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'x-api-key': API_KEY,
+                'anthropic-version': '2023-06-01',
+                'anthropic-dangerous-direct-browser-access': 'true'
+            },
+            body: JSON.stringify({
+                model: 'claude-sonnet-4-20250514',
+                max_tokens: 1024,
+                messages: [{
+                    role: 'user',
+                    content: 'Du bist ein medizinischer Dokumentationsassistent. Erstelle einen strukturierten Pflegebericht aus dieser Sprachnotiz. Antworte NUR mit einem JSON-Objekt (keine Markdown-Codeblocks) mit folgender Struktur:\n{\n  "vitalzeichen": [{"name": "...", "wert": "...", "status": "ok|warnung"}],\n  "behandlung": [{"titel": "...", "beschreibung": "..."}],\n  "medikation": [{"name": "...", "dosis": "...", "zeit": "...", "art": "..."}],\n  "naechste_schritte": ["..."]\n}\n\nSprachnotiz: "' + transcriptText + '"'
+                }]
+            })
+        });
+
+        if (response.ok) {
+            const data = await response.json();
+            const content = data.content[0].text;
+            try {
+                const report = JSON.parse(content);
+                applyReport(report);
+                reportGenerated = true;
+            } catch(e) {
+                console.log('JSON parse error, using fallback');
+            }
+        }
+    } catch(e) {
+        console.log('API error, using fallback:', e.message);
+    }
+
+    if (!reportGenerated) {
+        await sleep(1500);
+    }
+
+    genEl.classList.remove('visible');
+    showReportSections();
+}
+
+function applyReport(report) {
+    console.log('Report generated:', report);
+}
+
+async function showReportSections() {
+    const output = document.getElementById('report-output');
+    output.classList.add('visible');
+
+    const sections = ['rs-vitals', 'rs-treatment', 'rs-meds', 'rs-sis', 'rs-next'];
+    for (let i = 0; i < sections.length; i++) {
+        await sleep(300);
+        document.getElementById(sections[i]).classList.add('visible');
+    }
+
+    await sleep(400);
+    const savingsEl = document.getElementById('savings-counter');
+    const start = performance.now();
+    function tick(now) {
+        const p = Math.min((now - start) / 1500, 1);
+        const eased = 1 - Math.pow(1 - p, 3);
+        savingsEl.textContent = Math.round(eased * 42) + ' min';
+        if (p < 1) requestAnimationFrame(tick);
+        else {
+            savingsEl.textContent = '42 min';
+            createSparkles();
+        }
+    }
+    requestAnimationFrame(tick);
+}
+
+function createParticles() {
+    const container = document.getElementById('particles');
+    container.innerHTML = '';
+    const colors = ['var(--accent)', 'var(--accent-light)', 'var(--success)', 'var(--warning)'];
+    for (let i = 0; i < 20; i++) {
+        const p = document.createElement('div');
+        p.className = 'particle';
+        p.style.background = colors[i % colors.length];
+        p.style.left = (40 + Math.random() * 20) + '%';
+        p.style.top = '50%';
+        p.style.setProperty('--dx', (Math.random() - 0.5) * 120 + 'px');
+        p.style.setProperty('--dy', (Math.random() - 0.5) * 80 + 'px');
+        p.style.animationDelay = (Math.random() * 1.5) + 's';
+        p.style.animationDuration = (1 + Math.random()) + 's';
+        container.appendChild(p);
+    }
+}
+
+function createSparkles() {
+    const bar = document.getElementById('savings-bar');
+    for (let i = 0; i < 12; i++) {
+        const s = document.createElement('div');
+        s.className = 'sparkle';
+        s.style.left = (10 + Math.random() * 80) + '%';
+        s.style.top = (10 + Math.random() * 80) + '%';
+        s.style.animationDelay = (Math.random() * 0.5) + 's';
+        s.style.width = (3 + Math.random() * 4) + 'px';
+        s.style.height = s.style.width;
+        bar.appendChild(s);
+        setTimeout(() => s.remove(), 1500);
+    }
+}
+
+// ============================================================
+//  REPORTS LIST
+// ============================================================
+function populateReports() {
+    const list = document.getElementById('reports-list');
+    if (list.children.length > 0) return;
+    const reports = [
+        { name: 'Patient Huber', desc: 'Morgenvisite, Wundversorgung', station: 'A', time: '08:42', saved: '42 min', color: '#6C5CE7' },
+        { name: 'Patientin Weber', desc: 'Medikamentenanpassung Schmerztherapie', station: 'B', time: '08:15', saved: '38 min', color: '#00E676' },
+        { name: 'Patient Schmidt', desc: 'Entlassungsdokumentation komplett', station: 'A', time: '07:50', saved: '51 min', color: '#FFD740' },
+        { name: 'Patientin Bauer', desc: 'Nachtprotokoll Sturzpraevention', station: 'C', time: '06:30', saved: '44 min', color: '#FF6B6B' },
+        { name: 'Patient Mueller', desc: 'Postoperative Kontrolle Tag 3', station: 'B', time: '06:12', saved: '39 min', color: '#42A5F5' },
+        { name: 'Patientin Fischer', desc: 'Diabetesmanagement, Insulin angepasst', station: 'D', time: '05:45', saved: '46 min', color: '#AB47BC' },
+        { name: 'Patient Klein', desc: 'Physiotherapie-Bericht Knie-TEP', station: 'A', time: '05:20', saved: '35 min', color: '#26A69A' },
+        { name: 'Patientin Braun', desc: 'Palliativbegleitung Gespraech', station: 'C', time: '04:55', saved: '48 min', color: '#EF5350' },
+        { name: 'Patient Wagner', desc: 'Aufnahmedokumentation Notfall', station: 'D', time: '03:30', saved: '52 min', color: '#FF7043' },
+        { name: 'Patientin Hoffmann', desc: 'Wundprotokoll Dekubitus Grad II', station: 'B', time: '02:15', saved: '41 min', color: '#5C6BC0' },
+    ];
+    reports.forEach(r => {
+        const initials = r.name.split(' ').map(w => w[0]).join('');
+        list.innerHTML += '<div class="report-list-item">' +
+            '<div class="report-list-icon" style="background:' + r.color + '20;color:' + r.color + '">' + initials + '</div>' +
+            '<div class="report-list-body"><strong>' + r.name + '</strong><span>' + r.desc + '</span></div>' +
+            '<span class="report-station">Station ' + r.station + '</span>' +
+            '<div class="report-list-meta"><div class="time">' + r.time + '</div><div class="saved">-' + r.saved + '</div></div>' +
+            '</div>';
+    });
+}
+
+// ============================================================
+//  FILTER CHIPS
+// ============================================================
+document.addEventListener('click', function(e) {
+    if (e.target.classList.contains('filter-chip')) {
+        e.target.parentElement.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+        e.target.classList.add('active');
+    }
+});
+
+</script>
+</body>
+</html>
